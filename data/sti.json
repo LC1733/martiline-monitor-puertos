@@ -1,76 +1,10 @@
 {
- "generado": "2026-11-29T16:44:00-03:00",
+ "generado": "2026-11-30T14:43:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Sabado 28 noviembre 2026",
- "publicacion_fecha": "2026-11-28T00:00:00-03:00",
- "dolar": 1037.91,
+ "publicacion": "Lunes 30 noviembre 2026",
+ "publicacion_fecha": "2026-11-30T00:00:00-03:00",
+ "dolar": 1033.62,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "MSC ORSOLA",
-   "eta": "2026-11-26T07:30:00-03:00",
-   "atraque": "2026-11-26T07:30:00-03:00",
-   "inicio": "2026-11-26T08:30:00-03:00",
-   "termino": "2026-11-28T14:00:00-03:00",
-   "descarga": {
-    "total": 2433,
-    "reefer": 28,
-    "mty": 878,
-    "imo": 49
-   },
-   "embarque": {
-    "total": 939,
-    "reefer": 94,
-    "mty": 4,
-    "imo": 10
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "KOTA MANZANILLO",
-   "eta": "2026-11-25T21:00:00-03:00",
-   "atraque": "2026-11-25T21:00:00-03:00",
-   "inicio": "2026-11-25T23:00:00-03:00",
-   "termino": "2026-11-27T15:30:00-03:00",
-   "descarga": {
-    "total": 778,
-    "reefer": 17,
-    "mty": 122,
-    "imo": 27
-   },
-   "embarque": {
-    "total": 1637,
-    "reefer": 759,
-    "mty": 687,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "DUSSELDORF EXPRESS",
-   "eta": "2026-11-27T15:00:00-03:00",
-   "atraque": "2026-11-27T15:00:00-03:00",
-   "inicio": "2026-11-27T16:00:00-03:00",
-   "termino": "2026-11-28T16:00:00-03:00",
-   "descarga": {
-    "total": 429,
-    "reefer": 226,
-    "mty": 126,
-    "imo": 8
-   },
-   "embarque": {
-    "total": 660,
-    "reefer": 4,
-    "mty": 283,
-    "imo": 11
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -79,7 +13,7 @@
    "eta": "2026-11-28T15:00:00-03:00",
    "atraque": "2026-11-28T15:00:00-03:00",
    "inicio": "2026-11-28T16:00:00-03:00",
-   "termino": "2026-11-30T22:00:00-03:00",
+   "termino": "2026-11-30T23:30:00-03:00",
    "descarga": {
     "total": 1611,
     "reefer": 87,
@@ -97,35 +31,13 @@
    "puerto": "San Antonio",
    "terminal": "STI",
    "sitio": "2",
-   "nave": "MAERSK ACADIA",
-   "eta": "2026-11-28T17:00:00-03:00",
-   "atraque": "2026-11-28T17:00:00-03:00",
-   "inicio": "2026-11-28T18:00:00-03:00",
-   "termino": "2026-11-29T13:00:00-03:00",
-   "descarga": {
-    "total": 473,
-    "reefer": 59,
-    "mty": 0,
-    "imo": 26
-   },
-   "embarque": {
-    "total": 931,
-    "reefer": 58,
-    "mty": 0,
-    "imo": 22
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
    "nave": "MSC VIDISHAR R",
    "eta": "2026-11-29T16:00:00-03:00",
    "atraque": "2026-11-29T16:00:00-03:00",
    "inicio": "2026-11-29T17:00:00-03:00",
-   "termino": "2026-11-30T23:59:00-03:00",
+   "termino": "2026-12-01T00:30:00-03:00",
    "descarga": {
-    "total": 0,
+    "total": 2,
     "reefer": 0,
     "mty": 0,
     "imo": 0
@@ -135,6 +47,50 @@
     "reefer": 721,
     "mty": 109,
     "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "MAERSK ESSEX",
+   "eta": "2026-11-30T23:00:00-03:00",
+   "atraque": "2026-11-30T23:00:00-03:00",
+   "inicio": "2026-11-30T23:59:00-03:00",
+   "termino": "2026-12-03T05:00:00-03:00",
+   "descarga": {
+    "total": 825,
+    "reefer": 2,
+    "mty": 0,
+    "imo": 17
+   },
+   "embarque": {
+    "total": 2169,
+    "reefer": 994,
+    "mty": 831,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "POLAR CHILE",
+   "eta": "2026-12-01T13:00:00-03:00",
+   "atraque": "2026-12-01T13:00:00-03:00",
+   "inicio": "2026-12-01T14:00:00-03:00",
+   "termino": "2026-12-03T04:00:00-03:00",
+   "descarga": {
+    "total": 828,
+    "reefer": 24,
+    "mty": 265,
+    "imo": 54
+   },
+   "embarque": {
+    "total": 917,
+    "reefer": 1,
+    "mty": 500,
+    "imo": 21
    }
   }
  ]
