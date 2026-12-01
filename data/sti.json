@@ -1,54 +1,10 @@
 {
- "generado": "2026-11-30T16:44:00-03:00",
+ "generado": "2026-12-01T14:46:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Lunes 30 noviembre 2026",
- "publicacion_fecha": "2026-11-30T00:00:00-03:00",
- "dolar": 1033.62,
+ "publicacion": "Martes 01 de Diciembre 2026",
+ "publicacion_fecha": "2026-12-01T00:00:00-03:00",
+ "dolar": 1034.97,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "OOCL CHANCAY",
-   "eta": "2026-11-28T15:00:00-03:00",
-   "atraque": "2026-11-28T15:00:00-03:00",
-   "inicio": "2026-11-28T16:00:00-03:00",
-   "termino": "2026-11-30T23:30:00-03:00",
-   "descarga": {
-    "total": 1611,
-    "reefer": 87,
-    "mty": 0,
-    "imo": 55
-   },
-   "embarque": {
-    "total": 2349,
-    "reefer": 961,
-    "mty": 1075,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "MSC VIDISHAR R",
-   "eta": "2026-11-29T16:00:00-03:00",
-   "atraque": "2026-11-29T16:00:00-03:00",
-   "inicio": "2026-11-29T17:00:00-03:00",
-   "termino": "2026-12-01T00:30:00-03:00",
-   "descarga": {
-    "total": 2,
-    "reefer": 0,
-    "mty": 0,
-    "imo": 0
-   },
-   "embarque": {
-    "total": 830,
-    "reefer": 721,
-    "mty": 109,
-    "imo": 0
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -91,6 +47,50 @@
     "reefer": 1,
     "mty": 500,
     "imo": 21
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "MSC NOA ARIELA",
+   "eta": "2026-12-03T06:00:00-03:00",
+   "atraque": "2026-12-03T06:00:00-03:00",
+   "inicio": "2026-12-03T08:00:00-03:00",
+   "termino": "2026-12-05T15:00:00-03:00",
+   "descarga": {
+    "total": 1629,
+    "reefer": 24,
+    "mty": 265,
+    "imo": 54
+   },
+   "embarque": {
+    "total": 2319,
+    "reefer": 109,
+    "mty": 854,
+    "imo": 21
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "YM SUCCES",
+   "eta": "2026-12-03T04:00:00-03:00",
+   "atraque": "2026-12-03T04:00:00-03:00",
+   "inicio": "2026-12-03T06:00:00-03:00",
+   "termino": "2026-12-04T22:00:00-03:00",
+   "descarga": {
+    "total": 551,
+    "reefer": 11,
+    "mty": 191,
+    "imo": 1
+   },
+   "embarque": {
+    "total": 958,
+    "reefer": 612,
+    "mty": 160,
+    "imo": 0
    }
   }
  ]
