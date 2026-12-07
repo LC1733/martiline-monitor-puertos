@@ -1,76 +1,10 @@
 {
- "generado": "2026-12-06T16:44:00-03:00",
+ "generado": "2026-12-07T14:42:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Sabado 05 de Diciembre 2026",
- "publicacion_fecha": "2026-12-05T00:00:00-03:00",
- "dolar": 1026.1,
+ "publicacion": "Lunes 07 de Diciembre 2026",
+ "publicacion_fecha": "2026-12-07T00:00:00-03:00",
+ "dolar": 1035.9,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "MSC NOA ARIELA",
-   "eta": "2026-12-03T14:30:00-03:00",
-   "atraque": "2026-12-03T14:30:00-03:00",
-   "inicio": "2026-12-03T15:30:00-03:00",
-   "termino": "2026-12-05T15:00:00-03:00",
-   "descarga": {
-    "total": 1629,
-    "reefer": 24,
-    "mty": 265,
-    "imo": 54
-   },
-   "embarque": {
-    "total": 2319,
-    "reefer": 109,
-    "mty": 854,
-    "imo": 21
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "YM SUCCES",
-   "eta": "2026-12-03T06:00:00-03:00",
-   "atraque": "2026-12-03T06:00:00-03:00",
-   "inicio": "2026-12-03T08:00:00-03:00",
-   "termino": "2026-12-04T21:30:00-03:00",
-   "descarga": {
-    "total": 551,
-    "reefer": 11,
-    "mty": 191,
-    "imo": 1
-   },
-   "embarque": {
-    "total": 958,
-    "reefer": 612,
-    "mty": 160,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "LORI",
-   "eta": "2026-12-04T22:30:00-03:00",
-   "atraque": "2026-12-04T22:30:00-03:00",
-   "inicio": "2026-12-04T23:30:00-03:00",
-   "termino": "2026-12-05T23:00:00-03:00",
-   "descarga": {
-    "total": 532,
-    "reefer": 242,
-    "mty": 194,
-    "imo": 0
-   },
-   "embarque": {
-    "total": 356,
-    "reefer": 8,
-    "mty": 140,
-    "imo": 6
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -79,7 +13,7 @@
    "eta": "2026-12-05T16:00:00-03:00",
    "atraque": "2026-12-05T16:00:00-03:00",
    "inicio": "2026-12-05T17:00:00-03:00",
-   "termino": "2026-12-07T14:00:00-03:00",
+   "termino": "2026-12-07T23:59:00-03:00",
    "descarga": {
     "total": 1376,
     "reefer": 64,
@@ -97,33 +31,11 @@
    "puerto": "San Antonio",
    "terminal": "STI",
    "sitio": "2",
-   "nave": "SEASPAN EMISSARY",
-   "eta": "2026-12-05T23:59:00-03:00",
-   "atraque": "2026-12-05T23:59:00-03:00",
-   "inicio": "2026-12-06T01:00:00-03:00",
-   "termino": "2026-12-06T15:00:00-03:00",
-   "descarga": {
-    "total": 431,
-    "reefer": 66,
-    "mty": 2,
-    "imo": 11
-   },
-   "embarque": {
-    "total": 541,
-    "reefer": 45,
-    "mty": 0,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
    "nave": "MSC CHANNE",
-   "eta": "2026-12-06T17:00:00-03:00",
-   "atraque": "2026-12-06T17:00:00-03:00",
-   "inicio": "2026-12-06T18:00:00-03:00",
-   "termino": "2026-12-07T23:59:00-03:00",
+   "eta": "2026-12-06T20:30:00-03:00",
+   "atraque": "2026-12-06T20:30:00-03:00",
+   "inicio": "2026-12-06T21:30:00-03:00",
+   "termino": "2026-12-08T13:00:00-03:00",
    "descarga": {
     "total": 1038,
     "reefer": 1,
@@ -134,6 +46,94 @@
     "total": 1246,
     "reefer": 676,
     "mty": 5710,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "MAERSK EUREKA",
+   "eta": "2026-12-08T01:00:00-03:00",
+   "atraque": "2026-12-08T01:00:00-03:00",
+   "inicio": "2026-12-08T02:00:00-03:00",
+   "termino": "2026-12-10T05:00:00-03:00",
+   "descarga": {
+    "total": 1027,
+    "reefer": 16,
+    "mty": 0,
+    "imo": 34
+   },
+   "embarque": {
+    "total": 2548,
+    "reefer": 1081,
+    "mty": 1250,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "POLAR ARGENTINA",
+   "eta": "2026-12-08T14:00:00-03:00",
+   "atraque": "2026-12-08T14:00:00-03:00",
+   "inicio": "2026-12-08T15:30:00-03:00",
+   "termino": "2026-12-10T03:00:00-03:00",
+   "descarga": {
+    "total": 803,
+    "reefer": 39,
+    "mty": 447,
+    "imo": 20
+   },
+   "embarque": {
+    "total": 695,
+    "reefer": 4,
+    "mty": 250,
+    "imo": 27
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "MSC VALENTINA",
+   "eta": "2026-12-10T06:00:00-03:00",
+   "atraque": "2026-12-10T06:00:00-03:00",
+   "inicio": "2026-12-10T08:00:00-03:00",
+   "termino": "2026-12-12T13:00:00-03:00",
+   "descarga": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 2544,
+    "reefer": 296,
+    "mty": 509,
+    "imo": 15
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "YM FOUNTAIN",
+   "eta": "2026-12-10T04:00:00-03:00",
+   "atraque": "2026-12-10T04:00:00-03:00",
+   "inicio": "2026-12-10T06:00:00-03:00",
+   "termino": "2026-12-11T13:00:00-03:00",
+   "descarga": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 678,
+    "reefer": 481,
+    "mty": 26,
     "imo": 0
    }
   }
