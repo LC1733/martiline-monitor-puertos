@@ -1,54 +1,10 @@
 {
- "generado": "2026-12-08T16:44:00-03:00",
+ "generado": "2026-12-09T14:43:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Martes 08 de Diciembre 2026",
- "publicacion_fecha": "2026-12-08T00:00:00-03:00",
- "dolar": 1035.9,
+ "publicacion": "Miercoles 09 de Diciembre 2026",
+ "publicacion_fecha": "2026-12-09T00:00:00-03:00",
+ "dolar": 1028.39,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "COSCO AMERICA",
-   "eta": "2026-12-05T16:00:00-03:00",
-   "atraque": "2026-12-05T16:00:00-03:00",
-   "inicio": "2026-12-05T17:00:00-03:00",
-   "termino": "2026-12-07T23:59:00-03:00",
-   "descarga": {
-    "total": 1376,
-    "reefer": 64,
-    "mty": 250,
-    "imo": 35
-   },
-   "embarque": {
-    "total": 1847,
-    "reefer": 881,
-    "mty": 799,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "MSC CHANNE",
-   "eta": "2026-12-06T20:30:00-03:00",
-   "atraque": "2026-12-06T20:30:00-03:00",
-   "inicio": "2026-12-06T21:30:00-03:00",
-   "termino": "2026-12-08T13:00:00-03:00",
-   "descarga": {
-    "total": 1038,
-    "reefer": 1,
-    "mty": 42,
-    "imo": 34
-   },
-   "embarque": {
-    "total": 1246,
-    "reefer": 676,
-    "mty": 5710,
-    "imo": 0
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -87,10 +43,10 @@
     "imo": 20
    },
    "embarque": {
-    "total": 695,
-    "reefer": 4,
+    "total": 656,
+    "reefer": 3,
     "mty": 250,
-    "imo": 27
+    "imo": 22
    }
   },
   {
@@ -109,8 +65,8 @@
     "imo": 0
    },
    "embarque": {
-    "total": 2544,
-    "reefer": 296,
+    "total": 2547,
+    "reefer": 291,
     "mty": 509,
     "imo": 15
    }
@@ -131,9 +87,9 @@
     "imo": 0
    },
    "embarque": {
-    "total": 678,
-    "reefer": 481,
-    "mty": 26,
+    "total": 793,
+    "reefer": 512,
+    "mty": 109,
     "imo": 0
    }
   }
