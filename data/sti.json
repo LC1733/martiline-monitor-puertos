@@ -1,54 +1,10 @@
 {
- "generado": "2026-12-09T16:44:00-03:00",
+ "generado": "2026-12-10T14:44:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Miercoles 09 de Diciembre 2026",
- "publicacion_fecha": "2026-12-09T00:00:00-03:00",
- "dolar": 1028.39,
+ "publicacion": "Jueves 10 de Diciembre 2026",
+ "publicacion_fecha": "2026-12-10T00:00:00-03:00",
+ "dolar": 1024.18,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "MAERSK EUREKA",
-   "eta": "2026-12-08T01:00:00-03:00",
-   "atraque": "2026-12-08T01:00:00-03:00",
-   "inicio": "2026-12-08T02:00:00-03:00",
-   "termino": "2026-12-10T05:00:00-03:00",
-   "descarga": {
-    "total": 1027,
-    "reefer": 16,
-    "mty": 0,
-    "imo": 34
-   },
-   "embarque": {
-    "total": 2548,
-    "reefer": 1081,
-    "mty": 1250,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "POLAR ARGENTINA",
-   "eta": "2026-12-08T14:00:00-03:00",
-   "atraque": "2026-12-08T14:00:00-03:00",
-   "inicio": "2026-12-08T15:30:00-03:00",
-   "termino": "2026-12-10T03:00:00-03:00",
-   "descarga": {
-    "total": 803,
-    "reefer": 39,
-    "mty": 447,
-    "imo": 20
-   },
-   "embarque": {
-    "total": 656,
-    "reefer": 3,
-    "mty": 250,
-    "imo": 22
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -59,10 +15,10 @@
    "inicio": "2026-12-10T08:00:00-03:00",
    "termino": "2026-12-12T13:00:00-03:00",
    "descarga": {
-    "total": 0,
-    "reefer": 0,
-    "mty": 0,
-    "imo": 0
+    "total": 1769,
+    "reefer": 61,
+    "mty": 532,
+    "imo": 67
    },
    "embarque": {
     "total": 2547,
@@ -81,16 +37,82 @@
    "inicio": "2026-12-10T06:00:00-03:00",
    "termino": "2026-12-11T13:00:00-03:00",
    "descarga": {
-    "total": 0,
-    "reefer": 0,
-    "mty": 0,
-    "imo": 0
+    "total": 1093,
+    "reefer": 11,
+    "mty": 609,
+    "imo": 7
    },
    "embarque": {
     "total": 793,
     "reefer": 512,
     "mty": 109,
     "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "MAERSK REDWOOD",
+   "eta": "2026-12-11T14:30:00-03:00",
+   "atraque": "2026-12-11T14:30:00-03:00",
+   "inicio": "2026-12-11T15:30:00-03:00",
+   "termino": "2026-12-12T13:00:00-03:00",
+   "descarga": {
+    "total": 517,
+    "reefer": 247,
+    "mty": 129,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 591,
+    "reefer": 17,
+    "mty": 365,
+    "imo": 2
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "OOCL PERU",
+   "eta": "2026-12-12T16:00:00-03:00",
+   "atraque": "2026-12-12T16:00:00-03:00",
+   "inicio": "2026-12-12T17:00:00-03:00",
+   "termino": "2026-12-14T15:00:00-03:00",
+   "descarga": {
+    "total": 1742,
+    "reefer": 86,
+    "mty": 330,
+    "imo": 22
+   },
+   "embarque": {
+    "total": 1744,
+    "reefer": 1539,
+    "mty": 65,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "MAERSK EVERGLADES",
+   "eta": "2026-12-12T14:00:00-03:00",
+   "atraque": "2026-12-12T14:00:00-03:00",
+   "inicio": "2026-12-12T15:30:00-03:00",
+   "termino": "2026-12-13T14:00:00-03:00",
+   "descarga": {
+    "total": 326,
+    "reefer": 55,
+    "mty": 0,
+    "imo": 22
+   },
+   "embarque": {
+    "total": 868,
+    "reefer": 73,
+    "mty": 0,
+    "imo": 31
    }
   }
  ]
