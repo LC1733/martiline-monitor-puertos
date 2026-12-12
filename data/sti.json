@@ -1,76 +1,10 @@
 {
- "generado": "2026-12-12T14:42:00-03:00",
+ "generado": "2026-12-12T16:44:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Viernes 11 de Diciembre 2026",
- "publicacion_fecha": "2026-12-11T00:00:00-03:00",
+ "publicacion": "Sabado 12 Diciembre 2026",
+ "publicacion_fecha": "2026-12-12T00:00:00-03:00",
  "dolar": 1029.09,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "MSC VALENTINA",
-   "eta": "2026-12-10T06:00:00-03:00",
-   "atraque": "2026-12-10T06:00:00-03:00",
-   "inicio": "2026-12-10T08:00:00-03:00",
-   "termino": "2026-12-12T14:00:00-03:00",
-   "descarga": {
-    "total": 1769,
-    "reefer": 61,
-    "mty": 532,
-    "imo": 67
-   },
-   "embarque": {
-    "total": 2547,
-    "reefer": 291,
-    "mty": 509,
-    "imo": 15
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "YM FOUNTAIN",
-   "eta": "2026-12-10T04:00:00-03:00",
-   "atraque": "2026-12-10T04:00:00-03:00",
-   "inicio": "2026-12-10T06:00:00-03:00",
-   "termino": "2026-12-11T20:30:00-03:00",
-   "descarga": {
-    "total": 1093,
-    "reefer": 11,
-    "mty": 609,
-    "imo": 7
-   },
-   "embarque": {
-    "total": 793,
-    "reefer": 512,
-    "mty": 109,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "MAERSK REDWOOD",
-   "eta": "2026-12-11T14:30:00-03:00",
-   "atraque": "2026-12-11T14:30:00-03:00",
-   "inicio": "2026-12-11T15:30:00-03:00",
-   "termino": "2026-12-12T22:00:00-03:00",
-   "descarga": {
-    "total": 517,
-    "reefer": 247,
-    "mty": 129,
-    "imo": 0
-   },
-   "embarque": {
-    "total": 591,
-    "reefer": 17,
-    "mty": 365,
-    "imo": 2
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -87,9 +21,9 @@
     "imo": 22
    },
    "embarque": {
-    "total": 1744,
-    "reefer": 1539,
-    "mty": 65,
+    "total": 1877,
+    "reefer": 1389,
+    "mty": 339,
     "imo": 0
    }
   },
@@ -109,10 +43,10 @@
     "imo": 22
    },
    "embarque": {
-    "total": 868,
-    "reefer": 73,
+    "total": 674,
+    "reefer": 53,
     "mty": 0,
-    "imo": 31
+    "imo": 17
    }
   }
  ]
