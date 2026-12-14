@@ -1,9 +1,9 @@
 {
- "generado": "2026-12-13T16:44:00-03:00",
+ "generado": "2026-12-14T14:43:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Sabado 12 Diciembre 2026",
- "publicacion_fecha": "2026-12-12T00:00:00-03:00",
- "dolar": 1029.09,
+ "publicacion": "Lunes 14 Diciembre 2026",
+ "publicacion_fecha": "2026-12-14T00:00:00-03:00",
+ "dolar": 1031.2,
  "naves": [
   {
    "puerto": "San Antonio",
@@ -13,7 +13,7 @@
    "eta": "2026-12-12T16:00:00-03:00",
    "atraque": "2026-12-12T16:00:00-03:00",
    "inicio": "2026-12-12T17:00:00-03:00",
-   "termino": "2026-12-14T21:00:00-03:00",
+   "termino": "2026-12-14T20:00:00-03:00",
    "descarga": {
     "total": 1742,
     "reefer": 86,
@@ -31,22 +31,66 @@
    "puerto": "San Antonio",
    "terminal": "STI",
    "sitio": "2",
-   "nave": "MAERSK EVERGLADES",
-   "eta": "2026-12-12T22:00:00-03:00",
-   "atraque": "2026-12-12T22:00:00-03:00",
-   "inicio": "2026-12-12T23:00:00-03:00",
-   "termino": "2026-12-13T21:00:00-03:00",
+   "nave": "MSC NIGERIA",
+   "eta": "2026-12-13T17:47:00-03:00",
+   "atraque": "2026-12-13T17:47:00-03:00",
+   "inicio": "2026-12-13T20:15:00-03:00",
+   "termino": "2026-12-15T12:00:00-03:00",
    "descarga": {
-    "total": 326,
-    "reefer": 55,
-    "mty": 0,
-    "imo": 22
+    "total": 1187,
+    "reefer": 0,
+    "mty": 220,
+    "imo": 19
    },
    "embarque": {
-    "total": 674,
-    "reefer": 53,
+    "total": 852,
+    "reefer": 852,
     "mty": 0,
-    "imo": 17
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "SEASPAN DEVELOPMENT",
+   "eta": "2026-12-14T21:00:00-03:00",
+   "atraque": "2026-12-14T21:00:00-03:00",
+   "inicio": "2026-12-14T23:00:00-03:00",
+   "termino": "2026-12-17T04:00:00-03:00",
+   "descarga": {
+    "total": 1206,
+    "reefer": 7,
+    "mty": 0,
+    "imo": 62
+   },
+   "embarque": {
+    "total": 1823,
+    "reefer": 1333,
+    "mty": 50,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "POLAR PERU",
+   "eta": "2026-12-15T13:00:00-03:00",
+   "atraque": "2026-12-15T13:00:00-03:00",
+   "inicio": "2026-12-15T14:00:00-03:00",
+   "termino": "2026-12-17T03:00:00-03:00",
+   "descarga": {
+    "total": 972,
+    "reefer": 60,
+    "mty": 527,
+    "imo": 25
+   },
+   "embarque": {
+    "total": 609,
+    "reefer": 3,
+    "mty": 170,
+    "imo": 13
    }
   }
  ]
