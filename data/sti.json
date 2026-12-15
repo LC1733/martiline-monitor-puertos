@@ -1,32 +1,10 @@
 {
- "generado": "2026-12-14T16:44:00-03:00",
+ "generado": "2026-12-15T14:43:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Lunes 14 Diciembre 2026",
- "publicacion_fecha": "2026-12-14T00:00:00-03:00",
- "dolar": 1031.2,
+ "publicacion": "Martes 15 Diciembre 2026",
+ "publicacion_fecha": "2026-12-15T00:00:00-03:00",
+ "dolar": 1030.7,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "OOCL PERU",
-   "eta": "2026-12-12T16:00:00-03:00",
-   "atraque": "2026-12-12T16:00:00-03:00",
-   "inicio": "2026-12-12T17:00:00-03:00",
-   "termino": "2026-12-14T20:00:00-03:00",
-   "descarga": {
-    "total": 1742,
-    "reefer": 86,
-    "mty": 330,
-    "imo": 22
-   },
-   "embarque": {
-    "total": 1877,
-    "reefer": 1389,
-    "mty": 339,
-    "imo": 0
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -35,7 +13,7 @@
    "eta": "2026-12-13T17:47:00-03:00",
    "atraque": "2026-12-13T17:47:00-03:00",
    "inicio": "2026-12-13T20:15:00-03:00",
-   "termino": "2026-12-15T12:00:00-03:00",
+   "termino": "2026-12-15T20:00:00-03:00",
    "descarga": {
     "total": 1187,
     "reefer": 0,
@@ -54,10 +32,10 @@
    "terminal": "STI",
    "sitio": "1",
    "nave": "SEASPAN DEVELOPMENT",
-   "eta": "2026-12-14T21:00:00-03:00",
-   "atraque": "2026-12-14T21:00:00-03:00",
-   "inicio": "2026-12-14T23:00:00-03:00",
-   "termino": "2026-12-17T04:00:00-03:00",
+   "eta": "2026-12-15T14:00:00-03:00",
+   "atraque": "2026-12-15T14:00:00-03:00",
+   "inicio": "2026-12-15T15:30:00-03:00",
+   "termino": "2026-12-17T13:00:00-03:00",
    "descarga": {
     "total": 1206,
     "reefer": 7,
@@ -76,10 +54,10 @@
    "terminal": "STI",
    "sitio": "2",
    "nave": "POLAR PERU",
-   "eta": "2026-12-15T13:00:00-03:00",
-   "atraque": "2026-12-15T13:00:00-03:00",
-   "inicio": "2026-12-15T14:00:00-03:00",
-   "termino": "2026-12-17T03:00:00-03:00",
+   "eta": "2026-12-15T21:00:00-03:00",
+   "atraque": "2026-12-15T21:00:00-03:00",
+   "inicio": "2026-12-15T23:00:00-03:00",
+   "termino": "2026-12-17T08:00:00-03:00",
    "descarga": {
     "total": 972,
     "reefer": 60,
