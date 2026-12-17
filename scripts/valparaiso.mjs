@@ -1,13 +1,14 @@
-// Lee el PDF "Planificación Naviera" de Puerto Valparaíso (carpeta valparaiso/) y genera data/valparaiso.json.
-// El PDF lo descarga una persona del equipo desde la página pública de EPV y lo sube al repositorio.
+// Lector de la planificación oficial de EPV. El PDF entrante se valida antes de sustituir los datos.
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { isoChile, nowChile, MESES, anioCercano } from './tz.mjs';
 
-const DIR = 'valparaiso';
+const PDF = 'valparaiso/planificacion.pdf';
 const OUT = 'data/valparaiso.json';
+const EPV = 'https://www.puertovalparaiso.cl/planificacion_naviera';
 const esHora = (s) => /^\d{1,2}:\d{2}$/.test(s);
 const fechaDMY = (s) => {
   const m = String(s).match(/(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})/);
@@ -19,12 +20,20 @@ const terminalDeSitio = (n) => (n <= 5 ? 'TPS' : 'TPV');
 const terminalDeTexto = (t) => (/1/.test(t) ? 'TPS' : /2/.test(t) ? 'TPV' : '');
 
 async function paginas(file) {
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(file)), verbosity: 0 }).promise;
-  const out = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const tc = await (await doc.getPage(i)).getTextContent();
-    out.push(tc.items.filter((it) => it.str.trim()).map((it) => ({ x: it.transform[4], y: it.transform[5], w: it.width || 0, s: it.str.trim() })));
+  if (fs.statSync(file).size > 10 * 1024 * 1024) throw new Error('El PDF supera los 10 MiB');
+  const bytes = fs.readFileSync(file);
+  if (bytes.subarray(0, 5).toString() !== '%PDF-' || !bytes.subarray(-1024).includes('%%EOF')) {
+    throw new Error('No se recibió un PDF completo de EPV');
   }
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise;
+  const out = [];
+  try {
+    if (doc.numPages < 2 || doc.numPages > 40) throw new Error('Cantidad de páginas inesperada en el PDF de EPV');
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent();
+      out.push(tc.items.filter((it) => it.str.trim()).map((it) => ({ x: it.transform[4], y: it.transform[5], w: it.width || 0, s: it.str.trim() })));
+    }
+  } finally { await doc.destroy(); }
   return out;
 }
 
@@ -49,13 +58,14 @@ function grilla(items, pubY, pubM) {
     c.left = k ? (cab[k - 1].mid + c.mid) / 2 : -Infinity;
     c.right = k < cab.length - 1 ? (c.mid + cab[k + 1].mid) / 2 : Infinity;
   });
-  if (!cab.length) throw new Error('No se encontró la grilla de sitios en la página 1');
+  if (cab.map((c) => c.n).join(',') !== '1,2,3,4,5,6,7,8') throw new Error('Grilla de sitios incompleta');
   const yCab = Math.min(...cab.map((c) => c.y));
   const dias = items.filter((i) => i.x < 60 && /^\d{1,2}\s+[A-Za-z]{3}$/.test(i.s)).map((i) => {
     const [d, mon] = i.s.split(/\s+/);
     const mes = MESES[mon.toUpperCase()];
     return { y: i.y, y4: anioCercano(mes, pubY, pubM), mes, d: +d };
   }).sort((a, b) => b.y - a.y);
+  if (!dias.length || dias.some((d) => !d.mes)) throw new Error('No se reconocieron las fechas de la grilla');
   const diaDe = (y) => dias.reduce((best, d) => (Math.abs(d.y - y) < Math.abs(best.y - y) ? d : best), dias[0]);
   const cuerpo = items.filter((i) => i.y < yCab - 5 && i.x >= 60);
 
@@ -131,6 +141,7 @@ export async function procesar(file) {
   const [pubD, pubM, pubY] = [+cab[1], +cab[2], +cab[3]];
   const g = grilla(pags[0], pubY, pubM);
   const { anuncios, gira } = tablaAnuncios(pags);
+  if (!anuncios.length) throw new Error('No se pudo leer la tabla de anuncios de EPV');
   const porNave = (n) => anuncios.find((a) => a.nave === n);
 
   const naves = g.visitas.map((v) => {
@@ -154,18 +165,62 @@ export async function procesar(file) {
     publicacion_fecha: isoChile(pubY, pubM, pubD, +cab[4], +cab[5]), ventana: { desde: g.desde, hasta: g.hasta }, naves };
 }
 
-async function main() {
-  const pdfs = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.toLowerCase().endsWith('.pdf')) : [];
-  if (!pdfs.length) throw new Error('No hay PDF en la carpeta valparaiso/');
-  const res = [];
-  for (const f of pdfs) {
-    try { res.push(await procesar(path.join(DIR, f))); } catch (e) { console.error(`${f}: ${e.message}`); }
+// La fecha de descarga nunca sustituye a la de publicación de EPV.
+export function validar(d, anterior, ahora = Date.now()) {
+  const pub = Date.parse(d.publicacion_fecha);
+  const desde = Date.parse(d.ventana?.desde);
+  const hasta = Date.parse(d.ventana?.hasta);
+  if (![pub, desde, hasta].every(Number.isFinite) || desde > hasta || pub < desde || pub > hasta) {
+    throw new Error('Fechas de publicación o vigencia incoherentes');
   }
-  if (!res.length) throw new Error('Ningún PDF se pudo leer');
-  const d = res.sort((a, b) => Date.parse(b.publicacion_fecha) - Date.parse(a.publicacion_fecha))[0];
-  fs.mkdirSync('data', { recursive: true });
-  fs.writeFileSync(OUT, JSON.stringify({ generado: nowChile(), fuente: 'https://www.puertovalparaiso.cl/planificacion_naviera', ...d }, null, 1));
-  console.log(`Valparaíso: publicación ${d.publicacion} · ${d.naves.length} naves`);
+  if (pub > ahora + 15 * 60000 || desde > ahora) throw new Error('Publicación futura de EPV');
+  if (hasta + 60000 <= ahora) throw new Error('Planificación vencida el ' + d.ventana.hasta);
+  if (anterior && pub < Date.parse(anterior.publicacion_fecha)) {
+    throw new Error('La publicación de EPV es anterior a la guardada');
+  }
+  if (!Array.isArray(d.naves) || !d.naves.length) throw new Error('Planificación sin naves');
+  for (const n of d.naves) {
+    if (!n.nave?.trim() || n.puerto !== 'Valparaíso' || !['atraque', 'anuncio', 'gira'].includes(n.tipo)) {
+      throw new Error('Registro de nave incompleto');
+    }
+    if (n.tipo === 'atraque') {
+      const inicio = Date.parse(n.inicio);
+      if (!/^[1-8]$/.test(n.sitio) || !(inicio >= desde && inicio <= hasta) ||
+          (n.termino && !(Date.parse(n.termino) >= inicio))) {
+        throw new Error('Sitio u horario de atraque inválido');
+      }
+    } else if (!Number.isFinite(Date.parse(n.eta))) {
+      throw new Error('Anuncio sin fecha válida');
+    }
+  }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });
+// Los dos archivos se publican juntos en un único commit. Las pruebas usan una carpeta temporal.
+export async function actualizar(archivo, { raiz = '.', ahora = Date.now() } = {}) {
+  const destino = path.join(raiz, OUT);
+  const copia = path.join(raiz, PDF);
+  const anterior = fs.existsSync(destino) ? JSON.parse(fs.readFileSync(destino, 'utf8')) : null;
+  const d = await procesar(archivo);
+  validar(d, anterior, ahora);
+  const misma = anterior && anterior.publicacion_fecha === d.publicacion_fecha &&
+    isDeepStrictEqual(anterior.ventana, d.ventana) && isDeepStrictEqual(anterior.naves, d.naves);
+  const resumen = 'Valparaíso · publicación ' + d.publicacion + ' · vigente hasta ' + d.ventana.hasta +
+    ' · ' + d.naves.length + ' registros';
+  if (!misma || !fs.existsSync(copia)) {
+    fs.mkdirSync(path.dirname(copia), { recursive: true });
+    if (path.resolve(archivo) !== path.resolve(copia)) fs.copyFileSync(archivo, copia);
+  }
+  if (!misma) {
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    fs.writeFileSync(destino, JSON.stringify({ generado: nowChile(), fuente: EPV, ...d }, null, 1));
+  }
+  const mensaje = resumen + (misma ? ' · sin cambios' : ' · validada');
+  console.log(mensaje);
+  return { cambio: !misma, mensaje };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  actualizar(process.argv[2] || PDF).then(({ mensaje }) => {
+    if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, mensaje + '\n');
+  }).catch((error) => { console.error(error.message); process.exitCode = 1; });
+}

@@ -64,9 +64,15 @@ function revisarDatos() {
 
   const v = leer('data/valparaiso.json');
   if (v) {
-    const vencida = v.ventana?.hasta && Date.parse(v.ventana.hasta) < ahora;
-    if (vencida) falla('valpo:vencida', `**Puerto Valparaíso**: la planificación cargada (publicada ${v.publicacion}) ya venció el ${v.ventana.hasta}. El panel no tiene naves vigentes: hay que subir el PDF del día.`);
-    else if (!(ahora - Date.parse(v.publicacion_fecha) < 2 * DIA)) aviso('valpo:vieja', `**Puerto Valparaíso**: la planificación es del ${v.publicacion} (${hace(v.publicacion_fecha)}). Falta subir el PDF del día a la carpeta \`valparaiso\` (tarea manual del equipo).`);
+    const hasta = Date.parse(v.ventana?.hasta);
+    const pub = Date.parse(v.publicacion_fecha);
+    if (!Number.isFinite(hasta) || !Number.isFinite(pub) || pub > ahora + 15 * 60000) {
+      falla('valpo:fecha', '**Puerto Valparaíso** tiene fechas de publicación o vigencia inválidas.');
+    } else if (hasta + 60000 <= ahora) {
+      falla('valpo:vencida', `**Puerto Valparaíso** conserva la publicación del ${v.publicacion}, vencida el ${v.ventana.hasta}. Los registros están fuera de la vista activa. Revisar [EPV](https://www.puertovalparaiso.cl/planificacion_naviera) y [la descarga automática](https://github.com/${REPO}/actions/workflows/valparaiso.yml).`);
+    } else if (ahora - pub >= 2 * DIA) {
+      aviso('valpo:vieja', `**Puerto Valparaíso** mantiene la publicación del ${v.publicacion} (${hace(v.publicacion_fecha)}). Sigue vigente. Comprobar si EPV publicó una nueva versión.`);
+    }
     if (!(v.naves || []).length) falla('valpo:vacio', '**Puerto Valparaíso**: el PDF se leyó pero no trajo naves. Revisar si EPV cambió el formato.');
     if (!problemas.some((x) => x.clave.startsWith('valpo:'))) ok.push(`Valparaíso al día (publicación ${v.publicacion}).`);
   }
@@ -80,6 +86,9 @@ async function revisarWorkflows() {
     if (w.state !== 'active') { falla(`wf:estado:${w.name}`, `El workflow **${w.name}** está *${w.state}* (GitHub lo desactivó o se apagó a mano). No se va a ejecutar hasta reactivarlo en Actions.`); continue; }
     const { workflow_runs: runs } = await gh(`/repos/${REPO}/actions/workflows/${w.id}/runs?per_page=1&status=completed&branch=main`);
     const r = runs[0];
+    if (w.path.endsWith('/valparaiso.yml') && (!r || ahora - Date.parse(r.updated_at) > 26 * HORA)) {
+      falla('valpo:captura', '**Puerto Valparaíso** lleva más de 26 horas sin completar una revisión automática. Revisar el horario y las ejecuciones de GitHub Actions.');
+    }
     if (!r) continue;
     if (!['success', 'skipped', 'cancelled'].includes(r.conclusion)) falla(`wf:run:${w.name}`, `La última ejecución de **${w.name}** terminó en *${r.conclusion}* (${hace(r.updated_at)}): ${r.html_url}`);
   }

@@ -33,6 +33,10 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 .brand h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.01em;margin:0;text-transform:uppercase;line-height:1}
 .brand h1 span{color:var(--accent)}
 .stamp{font-size:12px;color:var(--muted)}
+.epv-alerta{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:var(--r);padding:14px 16px}
+.epv-alerta a{color:inherit;text-underline-offset:3px}
+.epv-alerta summary{cursor:pointer;font-weight:600;margin-top:12px}
+.epv-alerta iframe{width:100%;height:clamp(320px,60vh,680px);border:1px solid var(--line);border-radius:var(--r);margin-top:10px;background:#fff}
 .search{position:relative;display:block}
 .search input{width:100%;font:500 16px var(--f-body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 12px 40px}
 .search input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -170,6 +174,15 @@ section{scroll-margin-top:200px}
 
 <main>
   <div class="wrap">
+    <aside class="epv-alerta" id="epv-alerta" hidden>
+      <div role="status"><strong>Valparaíso sin planificación vigente.</strong> <span id="epv-motivo"></span></div>
+      <a href="https://www.puertovalparaiso.cl/planificacion_naviera" target="_blank" rel="noopener noreferrer">Ver en Puerto Valparaíso</a>
+      · <a href="https://pln.puertovalparaiso.cl/pln/pdf" target="_blank" rel="noopener noreferrer">PDF oficial</a>
+      <details id="epv-directo" hidden>
+        <summary>Consultar la tabla en línea del puerto</summary>
+        <small>Esta vista depende de la conexión de tu navegador con EPV. Si no carga, utiliza el enlace al puerto.</small>
+      </details>
+    </aside>
     <section id="condicion" aria-labelledby="h-cond">
       <h2 id="h-cond">Condición de puertos <small id="cond-stamp"></small></h2>
       <div class="cond" id="cond"><div class="empty">Cargando condición de oleaje y viento…</div></div>
@@ -233,7 +246,13 @@ function cargar(nombre){
 }
 
 /* ---------- Estado de cada nave ---------- */
+function valpoVigente(now){
+  var v=S.vap;
+  return !!(v && v.ventana && v.naves && v.naves.length &&
+    Date.parse(v.publicacion_fecha)<=now+900000 && Date.parse(v.ventana.desde)<=now && Date.parse(v.ventana.hasta)+60000>now);
+}
 function estado(n, now){
+  if(n.puerto==="Valparaíso" && !valpoVigente(now)) return {k:"terminada",t:"Sin vigencia"};
   if(n.tipo==="gira") return {k:"gira",t:"A la gira"};
   if(!n.inicio){
     var ps=D(n.atraque||n.eta).getTime();
@@ -345,7 +364,7 @@ function renderKpis(now){
 /* ---------- Ocupación de sitios ---------- */
 function renderGantt(now){
   var el=document.getElementById("gantt");
-  var naves=S.naves.filter(function(n){return n.sitio && n.inicio && (!S.port||n.puerto===S.port);});
+  var naves=S.naves.filter(function(n){return n.sitio && n.inicio && (!S.port||n.puerto===S.port) && (n.puerto!=="Valparaíso"||valpoVigente(now));});
   if(!naves.length){ el.innerHTML='<div class="empty">Sin naves con sitio asignado.</div>'; return; }
   var start=new Date(now-2*DAY); start.setHours(0,0,0,0);
   var end=new Date(now+4*DAY); end.setHours(24,0,0,0);
@@ -382,7 +401,15 @@ function bloque(t,total,filas){
 }
 var MAX_CARDS=60, verMas=false;
 function renderCards(now){
-  if(!S.naves.length) return;
+  if(S.port==="Valparaíso" && !valpoVigente(now) && (S.st==="activas" || !S.vap)){
+    document.getElementById("list-title").textContent="Naves de Valparaíso";
+    document.getElementById("cards").innerHTML='<div class="empty">Sin información vigente de EPV.'+(S.vap?' En «Ver todo» puedes consultar la última planificación como referencia histórica.':'')+'</div>';
+    return;
+  }
+  if(!S.naves.length){
+    document.getElementById("cards").innerHTML='<div class="empty">No se pudieron cargar los datos de naves. Revisa tu conexión y recarga la página.</div>';
+    return;
+  }
   var list=filtradas(now), el=document.getElementById("cards");
   document.getElementById("list-title").innerHTML='Naves <small>'+list.length+' resultado'+(list.length===1?"":"s")+'</small>';
   if(!list.length){ el.innerHTML='<div class="empty">No hay naves que coincidan. Prueba otro nombre o usa "Ver todo".</div>'; return; }
@@ -434,10 +461,10 @@ function renderSources(){
       "Programación publicada el "+esc(s.publicacion)+". Revisión automática diaria a las 14:40 y 16:40; última revisión "+fmtT(s.generado)+".",
       '<a href="https://www.stiport.com/sti_en_linea/programacion_naves/index.php" target="_blank" rel="noopener">Ver en STI</a>')
     : fuente("STI · San Antonio", null, "Aún no hay datos."));
-  h.push(v ? fuente("Puerto Valparaíso · TPS / TPV", now-D(v.publicacion_fecha)<2*DAY,
-      "Planificación naviera publicada el "+esc(v.publicacion)+". Se actualiza cuando el equipo sube el PDF del día a la carpeta <b>valparaiso</b> del repositorio.",
-      '<a href="https://www.puertovalparaiso.cl/planificacion_naviera" target="_blank" rel="noopener">Descargar PDF en EPV</a> · <a href="'+CFG.repo+'/upload/main/valparaiso" target="_blank" rel="noopener">Subir PDF</a>')
-    : fuente("Puerto Valparaíso · TPS / TPV", null, "Aún no hay datos. Sube el PDF de planificación a la carpeta valparaiso."));
+  h.push(fuente("Puerto Valparaíso · TPS / TPV", v ? valpoVigente(now) && now-D(v.publicacion_fecha)<2*DAY : null,
+      (v ? "Publicación de EPV del "+esc(v.publicacion)+". " : "Sin datos de EPV. ")+
+      "Revisión automática diaria a las 12:15 y 16:15 de Chile.",
+      '<a href="https://www.puertovalparaiso.cl/planificacion_naviera" target="_blank" rel="noopener">Ver en EPV</a> · <a href="'+CFG.repo+'/actions/workflows/valparaiso.yml" target="_blank" rel="noopener">Revisar descargas</a>'));
   h.push(c ? fuente("Condición de puertos", now-D(c.generado)<7*36e5,
       "Pronóstico de oleaje y viento frente a cada puerto ("+esc(c.fuente)+"), actualizado cada 3 horas. Referencial: la condición oficial la determina la Capitanía de Puerto.",
       '<a href="'+CFG.estadoOficial+'" target="_blank" rel="noopener">Estado oficial: SITPORT – DIRECTEMAR</a>')
@@ -445,8 +472,30 @@ function renderSources(){
   document.getElementById("sources").innerHTML=h.join("");
 }
 
+function mostrarVigencia(now){
+  var falta=!valpoVigente(now), soloValpo=falta && S.port==="Valparaíso";
+  document.getElementById("epv-alerta").hidden=!falta || S.port==="San Antonio";
+  document.getElementById("epv-motivo").textContent=S.vap ?
+    "La publicación del "+S.vap.publicacion+" queda fuera de los indicadores y de la vista activa." :
+    "No se han podido cargar los datos de EPV.";
+  document.getElementById("kpis").parentElement.hidden=soloValpo;
+  document.getElementById("gantt").closest("section").hidden=soloValpo;
+  var directo=document.getElementById("epv-directo");
+  directo.hidden=!soloValpo;
+  if(soloValpo && !directo.querySelector("iframe")){
+    var frame=document.createElement("iframe");
+    frame.title="Planificación naviera en el sitio de Puerto Valparaíso";
+    frame.referrerPolicy="no-referrer";
+    frame.setAttribute("sandbox","allow-scripts allow-same-origin");
+    frame.src="https://pln.puertovalparaiso.cl/pln/?simple=1";
+    directo.open=true;
+    directo.appendChild(frame);
+  }
+  if(!soloValpo && directo.querySelector("iframe")) directo.querySelector("iframe").remove();
+}
 function render(){
   var now=Date.now();
+  mostrarVigencia(now);
   renderCond(); renderKpis(now); renderGantt(now); renderCards(now); renderSources();
 }
 
@@ -474,20 +523,30 @@ document.getElementById("gantt").addEventListener("click",function(e){
 });
 
 /* ---------- Carga ---------- */
-Promise.all([cargar("sti.json"),cargar("valparaiso.json"),cargar("condicion.json")]).then(function(r){
-  S.sti=r[0]; S.vap=r[1]; S.cond=r[2];
+function reunirDatos(){
   S.naves=[].concat(S.sti?S.sti.naves:[], S.vap?S.vap.naves:[]);
   var partes=[];
   if(S.sti) partes.push("STI del "+S.sti.publicacion);
-  if(S.vap) partes.push("Valparaíso del "+S.vap.publicacion.slice(0,10));
+  if(S.vap) partes.push("Valparaíso del "+esc(S.vap.publicacion.slice(0,10)));
   if(S.sti && S.sti.dolar) partes.push('Dólar obs. <span class="num">$'+S.sti.dolar.toLocaleString("es-CL",{minimumFractionDigits:2})+'</span>');
   document.getElementById("stamp").innerHTML=partes.length?partes.join(" · "):"No se pudieron cargar los datos.";
-  if(!S.naves.length) document.getElementById("cards").innerHTML='<div class="empty">No se pudieron cargar los datos de naves. Revisa tu conexión y recarga la página.</div>';
+}
+Promise.all([cargar("sti.json"),cargar("valparaiso.json"),cargar("condicion.json")]).then(function(r){
+  S.sti=r[0]; S.vap=r[1]; S.cond=r[2];
+  reunirDatos();
   var hsh=location.hash.replace("#","");
   if(hsh==="san-antonio") setPort("San Antonio"); else if(hsh==="valparaiso") setPort("Valparaíso"); else render();
   if(hsh==="condicion") document.getElementById("condicion").scrollIntoView();
 });
 setInterval(function(){ if(S.naves.length) render(); },60000);
+setInterval(function(){
+  if(document.hidden) return;
+  cargar("valparaiso.json").then(function(v){
+    if(v && Array.isArray(v.naves) && v.naves.length && (!S.vap || Date.parse(v.generado)>Date.parse(S.vap.generado))){
+      S.vap=v; reunirDatos(); render();
+    }
+  });
+},10*60000);
 </script>
 </body>
 </html>

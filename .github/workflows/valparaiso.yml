@@ -1,24 +1,77 @@
 name: Lectura PDF Valparaíso
 on:
-  push:
-    paths: ['valparaiso/**.pdf']
+  schedule:
+    - cron: '15 12,16 * * *'
+      timezone: America/Santiago
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/valparaiso.yml'
+      - 'scripts/valparaiso.mjs'
+      - 'scripts/descargar-epv.sh'
+      - 'tests/valparaiso.test.mjs'
+      - 'valparaiso/planificacion.pdf'
 permissions:
   contents: write
 concurrency: datos
 jobs:
   lectura:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - run: npm install --no-audit --no-fund
-      - run: node scripts/valparaiso.mjs
-      - name: Guardar datos
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+      - name: Probar el lector y la conservación de datos
+        if: github.event_name == 'push'
+        run: node --test tests/valparaiso.test.mjs
+      - name: Descargar y validar la planificación de EPV
+        env:
+          ANTES: ${{ github.event.before }}
         run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && git rev-parse --verify -q "$ANTES^{commit}" >/dev/null && ! git diff --quiet "$ANTES" HEAD -- valparaiso/planificacion.pdf; then
+            echo "Validando la copia aportada al repositorio."
+            node scripts/valparaiso.mjs
+          else
+            bash scripts/descargar-epv.sh "$RUNNER_TEMP/epv.pdf"
+            node scripts/valparaiso.mjs "$RUNNER_TEMP/epv.pdf"
+          fi
+      - name: Publicar juntos el PDF y los datos validados
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- data/valparaiso.json valparaiso/planificacion.pdf
+          if git diff --cached --quiet; then
+            echo "El monitor ya contiene estos datos."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/valparaiso.json
-          git diff --cached --quiet || git commit -m "Datos Valparaíso $(date -u +'%F %H:%M') UTC"
-          git pull --rebase && git push
+          git commit -m "Actualizar planificación de Valparaíso desde EPV $(date -u +'%F %H:%M') UTC"
+          gh auth setup-git
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Comprobar los datos que consulta el panel
+        run: |
+          set -euo pipefail
+          for intento in 1 2 3; do
+            if curl --silent --show-error --fail --max-time 15 \
+              "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/data/valparaiso.json?rev=$(git rev-parse HEAD)&prueba=$intento" \
+              -o "$RUNNER_TEMP/publicado.json" && cmp -s data/valparaiso.json "$RUNNER_TEMP/publicado.json"; then
+              echo "La fuente pública del panel coincide con los datos validados." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::No se pudo confirmar la copia publicada de la planificación."
+          exit 1
