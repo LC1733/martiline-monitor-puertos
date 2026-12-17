@@ -29,3 +29,61 @@ jobs:
           assert(tpv?.registros.length && tps?.registros.length);
           assert(tps.registros.some(r=>r.tipo==='Cierre') && tps.registros.some(r=>r.inicio));
           JS
+      - name: Verificar el panel en escritorio y móvil
+        run: |
+          node --test
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true});
+          const {tpv,tps}=JSON.parse(fs.readFileSync('data/terminales.json'));
+          const v=JSON.parse(fs.readFileSync('data/valparaiso.json'));
+          const prueba=new Date(tps.generado);
+          for(const width of [1340,390,320]){
+            const page=await browser.newPage({timezoneId:'America/Santiago',viewport:{width,height:880}});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            page.setDefaultTimeout(5000);
+            await page.clock.setFixedTime(prueba);
+            await page.route('**/*', route=>{
+              const u=new URL(route.request().url());
+              if(u.hostname!=='localhost')return route.abort();
+              const path=u.pathname==='/'?'index.html':u.pathname.slice(1);
+              return fs.existsSync(path)?route.fulfill({path}):route.fulfill({status:404});
+            });
+            const el=s=>page.locator(s);
+            await page.goto('http://localhost/#valparaiso');
+            await el('#tabla-tpv tbody tr').first().waitFor();
+            const tpvN=await el('#tabla-tpv tbody tr').count(),tpsN=await el('#tabla-tps tbody tr').count();
+            console.log(width, 'px', 'TPV',tpvN,'TPS',tpsN, 'ancho',await page.evaluate(()=>document.documentElement.scrollWidth),errors);
+            assert(tpvN>0 && tpsN>0);
+            assert(await el('#kpis').isHidden() && await el('#naves').isHidden() && await el('#gantt').isHidden());
+            assert((await el('iframe').count())===0);
+            assert((await page.evaluate(()=>document.documentElement.scrollWidth))<=width);
+            await el('#q').fill(tpv.registros.find(r=>Date.parse(r.etd)>+prueba).nave);
+            assert((await el('#tabla-tpv tbody tr').count())>0);
+            await el('#q').fill('SIN_RESULTADOS');
+            assert.equal(await el('#respaldo tbody tr').count(),0);
+            await el('#q').fill('');
+            await el('#s-all').click();
+            assert.equal(await el('#cards article').count(),v.naves.length);
+            assert.equal(await el('#cards article').filter({hasText:'Sin vigencia'}).count(),v.naves.length);
+            await el('#s-act').click();
+            await el('#p-sai').click();
+            assert(await el('#respaldo').isHidden() && await el('#epv-alerta').isHidden());
+            await el('#p-all').click();
+            await el('#abrir-respaldo').click();
+            assert(await el('#respaldo').isVisible());
+            await page.clock.setFixedTime(new Date(+prueba+31*36e5));
+            await el('#p-vap').click();
+            assert.equal(await el('#respaldo tbody tr').count(),0);
+            await page.clock.setFixedTime(new Date(Date.parse(v.publicacion_fecha)+60e3));
+            await el('#p-vap').click();
+            assert(await el('#respaldo').isHidden() && await el('#epv-alerta').isHidden());
+            assert(await el('#kpis').isVisible() && await el('#gantt').isVisible() && await el('#cards article').count()>0);
+            assert.deepEqual(errors,[]);
+            await page.close();
+          }
+          await browser.close();
+          JS
