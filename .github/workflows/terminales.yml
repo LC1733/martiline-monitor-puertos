@@ -1,0 +1,71 @@
+name: Respaldo Valparaíso por terminal
+on:
+  workflow_run:
+    workflows: ['Lectura PDF Valparaíso']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/terminales.yml'
+      - 'scripts/terminales.mjs'
+      - 'tests/terminales.test.mjs'
+permissions:
+  contents: read
+jobs:
+  respaldo:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'failure'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    concurrency: datos
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Preparar Chrome y probar fechas y horarios
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
+          node --test tests/terminales.test.mjs
+      - name: Leer la planificación de TPV y los plazos de TPS
+        run: node scripts/terminales.mjs
+      - name: Publicar solo el respaldo de los terminales
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- data/terminales.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Valparaíso · respaldo de los terminales $(date -u +'%F %H:%M') UTC" -- data/terminales.json
+            gh auth setup-git
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Verificar los datos públicos que lee el panel
+        run: |
+          set -euo pipefail
+          for intento in 1 2 3; do
+            if curl --silent --show-error --fail --max-time 15 \
+               "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/data/terminales.json?rev=$(git rev-parse HEAD)&prueba=$intento" \
+               -o "$RUNNER_TEMP/terminales.json" && cmp -s data/terminales.json "$RUNNER_TEMP/terminales.json"; then
+              echo "El respaldo publicado coincide con las tablas validadas." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::No se pudo comprobar el respaldo publicado."
+          exit 1

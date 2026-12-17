@@ -35,8 +35,21 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 .stamp{font-size:12px;color:var(--muted)}
 .epv-alerta{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:var(--r);padding:14px 16px}
 .epv-alerta a{color:inherit;text-underline-offset:3px}
-.epv-alerta summary{cursor:pointer;font-weight:600;margin-top:12px}
-.epv-alerta iframe{width:100%;height:clamp(320px,60vh,680px);border:1px solid var(--line);border-radius:var(--r);margin-top:10px;background:#fff}
+.epv-links{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:8px;font-weight:600;font-size:13px}
+.respaldo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:940px){.respaldo{grid-template-columns:1fr}}
+.terminal{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.terminal h3{font:600 21px var(--f-display);margin:0}
+.terminal p{font-size:12px;color:var(--muted);margin:6px 0 0}
+.terminal table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left;margin-top:10px}
+.terminal th,.terminal td{padding:8px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}
+.terminal th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.terminal th:first-child{width:38%}
+.terminal td small{display:block;color:var(--muted);margin-top:2px;font-size:11px}
+.terminal td.num{font-size:12px}
+.terminal td.num span{white-space:nowrap}
+.terminal tr:last-child td{border:0}
+.terminal .subtitulo{color:var(--ink);font-weight:600;margin-top:14px}
 .search{position:relative;display:block}
 .search input{width:100%;font:500 16px var(--f-body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 12px 40px}
 .search input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -145,6 +158,16 @@ section{scroll-margin-top:200px}
 .src p{margin:0;font-size:12.5px;color:var(--muted)}
 .src a{color:var(--accent)}
 .foot{font-size:12px;color:var(--muted);line-height:1.6;max-width:90ch}
+@media(max-width:440px){
+  .port header,.src header,.c-head{flex-wrap:wrap}
+  .meters,.times{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .terminal{padding:12px 9px}
+  .terminal th,.terminal td{padding-inline:2px}
+  .terminal th{letter-spacing:0;font-size:10px}
+  .terminal th:first-child{width:35%}
+  .terminal td{font-size:12px}
+  .terminal td.num{font-size:11px}
+}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -175,14 +198,20 @@ section{scroll-margin-top:200px}
 <main>
   <div class="wrap">
     <aside class="epv-alerta" id="epv-alerta" hidden>
-      <div role="status"><strong>Valparaíso sin planificación vigente.</strong> <span id="epv-motivo"></span></div>
-      <a href="https://www.puertovalparaiso.cl/planificacion_naviera" target="_blank" rel="noopener noreferrer">Ver en Puerto Valparaíso</a>
-      · <a href="https://pln.puertovalparaiso.cl/pln/pdf" target="_blank" rel="noopener noreferrer">PDF oficial</a>
-      <details id="epv-directo" hidden>
-        <summary>Consultar la tabla en línea del puerto</summary>
-        <small>Esta vista depende de la conexión de tu navegador con EPV. Si no carga, utiliza el enlace al puerto.</small>
-      </details>
+      <div role="status"><strong>Valparaíso · Sin planificación general vigente de EPV.</strong> <span id="epv-motivo"></span></div>
+      <div class="epv-links">
+        <a href="#valparaiso" id="abrir-respaldo">Ver respaldo por terminal</a>
+        <a href="https://tosweb.tpvsa.com/portal/publico/planificacion" target="_blank" rel="noopener noreferrer">TPV · Atraques en sitios 6 a 8 ↗</a>
+        <a href="https://www.tps.cl/planificacion-de-faenas" target="_blank" rel="noopener noreferrer">TPS · Inscripciones y recepción de carga ↗</a>
+      </div>
     </aside>
+    <section id="respaldo" aria-labelledby="h-respaldo" hidden>
+      <h2 id="h-respaldo">Respaldo parcial de Valparaíso <small>Hora de Chile · Fuera de los indicadores generales</small></h2>
+      <div class="respaldo">
+        <article class="terminal"><h3>TPV · Sitios 6 a 8</h3><div id="tabla-tpv"></div></article>
+        <article class="terminal"><h3>TPS · Plazos de carga</h3><div id="tabla-tps"></div></article>
+      </div>
+    </section>
     <section id="condicion" aria-labelledby="h-cond">
       <h2 id="h-cond">Condición de puertos <small id="cond-stamp"></small></h2>
       <div class="cond" id="cond"><div class="empty">Cargando condición de oleaje y viento…</div></div>
@@ -227,7 +256,7 @@ var CFG = {
   umbral: { amarillo: { ola: 2.0, viento: 40, rafaga: 55 }, rojo: { ola: 3.0, viento: 55, rafaga: 75 } },
   estadoOficial: "https://sitport.directemar.cl/#/informacion"
 };
-var S = { q:"", port:"", st:"activas", imo:false, sti:null, vap:null, cond:null, naves:[] };
+var S = { q:"", port:"", st:"activas", imo:false, sti:null, vap:null, cond:null, terminales:null, naves:[] };
 var DAY=864e5, H48=48*36e5;
 var D=function(s){ return new Date(s); };
 function fmtN(n){ return (n||0).toLocaleString("es-CL"); }
@@ -401,9 +430,11 @@ function bloque(t,total,filas){
 }
 var MAX_CARDS=60, verMas=false;
 function renderCards(now){
-  if(S.port==="Valparaíso" && !valpoVigente(now) && (S.st==="activas" || !S.vap)){
-    document.getElementById("list-title").textContent="Naves de Valparaíso";
-    document.getElementById("cards").innerHTML='<div class="empty">Sin información vigente de EPV.'+(S.vap?' En «Ver todo» puedes consultar la última planificación como referencia histórica.':'')+'</div>';
+  renderTerminales(now);
+  var sinGeneral=S.port==="Valparaíso" && !valpoVigente(now);
+  document.getElementById("naves").hidden=sinGeneral && (S.st==="activas" || !S.vap);
+  if(document.getElementById("naves").hidden){
+    document.getElementById("cards").innerHTML="";
     return;
   }
   if(!S.naves.length){
@@ -411,7 +442,7 @@ function renderCards(now){
     return;
   }
   var list=filtradas(now), el=document.getElementById("cards");
-  document.getElementById("list-title").innerHTML='Naves <small>'+list.length+' resultado'+(list.length===1?"":"s")+'</small>';
+  document.getElementById("list-title").innerHTML=(sinGeneral?'Histórico de EPV':'Naves')+' <small>'+list.length+' resultado'+(list.length===1?"":"s")+'</small>';
   if(!list.length){ el.innerHTML='<div class="empty">No hay naves que coincidan. Prueba otro nombre o usa "Ver todo".</div>'; return; }
   var vis=verMas?list:list.slice(0,MAX_CARDS);
   el.innerHTML=vis.map(function(n){
@@ -480,22 +511,55 @@ function mostrarVigencia(now){
     "No se han podido cargar los datos de EPV.";
   document.getElementById("kpis").parentElement.hidden=soloValpo;
   document.getElementById("gantt").closest("section").hidden=soloValpo;
-  var directo=document.getElementById("epv-directo");
-  directo.hidden=!soloValpo;
-  if(!soloValpo) directo.open=false;
+  document.getElementById("abrir-respaldo").hidden=soloValpo;
 }
-document.getElementById("epv-directo").addEventListener("toggle",function(){
-  var directo=this, anterior=directo.querySelector("iframe");
-  if(!directo.open && anterior) anterior.remove();
-  if(directo.open && !directo.hidden && !anterior){
-    var frame=document.createElement("iframe");
-    frame.title="Planificación naviera en el sitio de Puerto Valparaíso";
-    frame.referrerPolicy="no-referrer";
-    frame.setAttribute("sandbox","allow-scripts allow-same-origin");
-    frame.src="https://pln.puertovalparaiso.cl/pln/?simple=1";
-    directo.appendChild(frame);
+
+// Las escalas TPV y los plazos TPS se muestran aparte. Nunca se suman a la grilla de EPV.
+function renderTerminales(now){
+  var panel=document.getElementById("respaldo");
+  panel.hidden=S.port!=="Valparaíso" || valpoVigente(now);
+  if(panel.hidden) return;
+  var datos=S.terminales||{}, aviso='<p>Sin captura vigente. Consulta el enlace del terminal.</p>';
+  function reciente(d){
+    var edad=d && now-Date.parse(d.generado);
+    return d && Array.isArray(d.registros) && edad>=-900000 && edad<30*36e5;
   }
-});
+  function mostrar(n,terminal){
+    var referencia=n.etb||n.inicio||n.fin;
+    return Date.parse(n.etd||n.fin)>now && (S.st!=="activas" || Date.parse(referencia)<=now+7*DAY)
+      && norm([n.nave,terminal,"Valparaíso",n.sitio?"sitio "+n.sitio:"",n.rotacion,n.tipo].join(" ")).includes(norm(S.q));
+  }
+  function hora(s){
+    return '<td class="num">'+(s?fmtT(s).split(" ").map(function(v){return '<span>'+esc(v)+'</span>';}).join(" "):"–")+'</td>';
+  }
+  function tabla(cab,filas){
+    if(!filas.length) return "<p>Sin resultados vigentes para esta selección.</p>";
+    return "<table><thead><tr>"+cab.map(function(t){return '<th scope="col">'+t+'</th>';}).join("")+"</tr></thead><tbody>"+filas.join("")+"</tbody></table>";
+  }
+  var v=datos.tpv, s=datos.tps, tv=aviso, ts=aviso;
+  if(reciente(v) && now>=Date.parse(v.desde) && now<Date.parse(v.hasta)+60000 && now-Date.parse(v.publicacion)<72*36e5 && Date.parse(v.publicacion)<=now+900000){
+    var escalas=v.registros.filter(function(n){return mostrar(n,"TPV");});
+    tv="<p>Publicado el "+fmtT(v.publicacion)+" · Hasta el "+fmtT(v.hasta).slice(0,5)+"</p>"+
+      tabla(["Nave","Arribo","Atraque","Zarpe"],escalas.map(function(n){
+        return "<tr><td><strong>"+esc(n.nave)+"</strong><small>Sitio "+esc(n.sitio)+"</small></td>"+hora(n.eta)+hora(n.etb)+hora(n.etd)+"</tr>";
+      }))+"<p>Horas estimadas según TPV. Una nave puede tener más de una estadía en el sitio.</p>";
+  }
+  if(reciente(s)){
+    var plazos=s.registros.filter(function(n){return mostrar(n,"TPS");});
+    function fila(n){
+      return "<tr><td><strong>"+esc(n.nave)+"</strong><small>Rot. "+esc(n.rotacion)+"</small></td>"+
+        (n.inicio?"<td>"+esc(n.tipo)+"</td>"+hora(n.inicio):"")+hora(n.fin)+"</tr>";
+    }
+    ts="<p>Consultado el "+fmtT(s.generado)+" · Horarios de carga, sin datos de atraque</p>"+
+      '<p class="subtitulo">Inscripciones</p>'+tabla(["Nave","Cierre"],plazos.filter(function(n){return !n.inicio;}).map(fila))+
+      '<p class="subtitulo">Recepción de exportaciones (stacking)</p>'+tabla(["Nave","Carga","Inicio","Fin"],plazos.filter(function(n){return n.inicio;}).map(fila))+
+      "<p>Confirma los cortes especiales y las condiciones de carga IMO en TPS antes de despachar.</p>";
+  }
+  if(S.imo) tv=ts="<p>Este respaldo carece del detalle para filtrar carga IMO.</p>";
+  document.getElementById("tabla-tpv").innerHTML=tv;
+  document.getElementById("tabla-tps").innerHTML=ts;
+}
+document.getElementById("abrir-respaldo").addEventListener("click",function(e){ e.preventDefault(); document.getElementById("p-vap").click(); });
 function render(){
   var now=Date.now();
   mostrarVigencia(now);
@@ -530,7 +594,7 @@ function reunirDatos(){
   S.naves=[].concat(S.sti?S.sti.naves:[], S.vap?S.vap.naves:[]);
   var partes=[];
   if(S.sti) partes.push("STI del "+S.sti.publicacion);
-  if(S.vap) partes.push("Valparaíso del "+esc(S.vap.publicacion.slice(0,10)));
+  if(S.vap) partes.push(valpoVigente(Date.now())?"Valparaíso del "+esc(S.vap.publicacion.slice(0,10)):"EPV sin vigencia");
   if(S.sti && S.sti.dolar) partes.push('Dólar obs. <span class="num">$'+S.sti.dolar.toLocaleString("es-CL",{minimumFractionDigits:2})+'</span>');
   document.getElementById("stamp").innerHTML=partes.length?partes.join(" · "):"No se pudieron cargar los datos.";
 }
@@ -540,10 +604,18 @@ Promise.all([cargar("sti.json"),cargar("valparaiso.json"),cargar("condicion.json
   var hsh=location.hash.replace("#","");
   if(hsh==="san-antonio") setPort("San Antonio"); else if(hsh==="valparaiso") setPort("Valparaíso"); else render();
   if(hsh==="condicion") document.getElementById("condicion").scrollIntoView();
+  actualizarRespaldo();
 });
+function actualizarRespaldo(){
+  if(valpoVigente(Date.now())) return;
+  cargar("terminales.json").then(function(datos){
+    if(datos && (datos.tps || datos.tpv)){ S.terminales=datos; renderTerminales(Date.now()); }
+  });
+}
 setInterval(function(){ if(S.naves.length) render(); },60000);
 setInterval(function(){
   if(document.hidden) return;
+  actualizarRespaldo();
   cargar("valparaiso.json").then(function(v){
     if(v && Array.isArray(v.naves) && v.naves.length && (!S.vap || Date.parse(v.generado)>Date.parse(S.vap.generado))){
       S.vap=v; reunirDatos(); render();
