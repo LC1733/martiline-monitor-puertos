@@ -17,26 +17,15 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Verificar la lectura pública y los campos de cada terminal
+      - name: Validar los horarios y su cobertura
         run: |
+          node scripts/terminales.mjs
           node --input-type=module <<'JS'
-          import {chromium} from 'playwright-core';
-          const chrome = await chromium.launch({channel:'chrome'});
-          for (const [terminal,url] of [['TPV','https://tosweb.tpvsa.com/portal/publico/planificacion'],['TPS','https://www.tps.cl/planificacion-de-faenas']]){
-            const page=await chrome.newPage({timezoneId:'America/Santiago',locale:'es-CL'});
-            try {
-              const resp=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
-              console.log(terminal,'HTTP',resp.status(),resp.headers()['x-frame-options']||'',resp.headers()['content-security-policy']?.match(/frame-ancestors[^;]*/)?.[0]||'');
-              if(!resp.ok()) throw Error('No disponible');
-              await page.locator('table tbody tr').first().waitFor({timeout:17000});
-              if(terminal==='TPV') {
-                console.log('publicación', (await page.locator('body').innerText()).slice(0,180));
-                console.log('filas', await page.locator('table tbody tr').evaluateAll(rows => rows.slice(0,14).map(r=>[0,1,4,7].map(i=>r.cells[i]?.innerText))));
-              } else {
-                console.log('tablas',await page.locator('table').evaluateAll(tables=>tables.map(t=>[t.id,t.tBodies[0]?.rows.length,[...(t.rows[0]?.cells||[])].map(x=>x.textContent.trim()).slice(0,6)]).slice(0,16)));
-              }
-            } catch(e) {console.log(terminal,e.message.slice(0,250));process.exitCode=1;}
-            await page.close();
-          }
-          await chrome.close();
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const {tpv,tps}=JSON.parse(fs.readFileSync('data/terminales.json'));
+          console.log('TPV',tpv?.registros.map(r=>[r.nave,r.sitio,r.etb,r.etd]));
+          console.log('TPS',tps?.registros.map(r=>[r.nave,r.tipo,r.inicio,r.fin]));
+          assert(tpv?.registros.length && tps?.registros.length);
+          assert(tps.registros.some(r=>r.tipo==='Cierre') && tps.registros.some(r=>r.inicio));
           JS
