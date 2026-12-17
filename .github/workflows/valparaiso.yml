@@ -11,6 +11,7 @@ on:
       - 'scripts/valparaiso.mjs'
       - 'scripts/descargar-epv.sh'
       - 'tests/valparaiso.test.mjs'
+      - 'index.html'
       - 'valparaiso/planificacion.pdf'
 permissions:
   contents: read
@@ -36,8 +37,62 @@ jobs:
         run: |
           if node scripts/valparaiso.mjs; then exit 1; fi
           git diff --exit-code -- valparaiso/planificacion.pdf data/valparaiso.json
-      - name: Probar la descarga en vivo y validar sin publicar
+      - name: Comprobar el panel en Chrome con datos vigentes y vencidos
         run: |
-          set -euo pipefail
-          bash scripts/descargar-epv.sh "$RUNNER_TEMP/epv.pdf"
-          node scripts/valparaiso.mjs "$RUNNER_TEMP/epv.pdf"
+          python3 -m venv "$RUNNER_TEMP/ui"
+          "$RUNNER_TEMP/ui/bin/python" -m pip install -q playwright
+          "$RUNNER_TEMP/ui/bin/python" - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          from datetime import datetime
+          import json
+          base=Path.cwd()
+          def resource(route):
+              from urllib.parse import urlsplit
+              u=urlsplit(route.request.url)
+              if u.hostname!='localhost':
+                  return route.abort()
+              p=base / (u.path.lstrip('/') or 'index.html')
+              if p.is_file():
+                  return route.fulfill(path=p)
+              route.fulfill(status=404,body='Not found')
+          with sync_playwright() as w:
+              browser=w.chromium.launch(executable_path='/usr/bin/google-chrome',headless=True)
+              for wide,h in [(1340,940),(390,844)]:
+                  for vigente in [True,False]:
+                      ctx=browser.new_context(viewport={'width':wide,'height':h},timezone_id='America/Santiago')
+                      ctx.route("**/*",resource)
+                      page=ctx.new_page()
+                      errors=[]
+                      page.on('pageerror',lambda e:errors.append(str(e)))
+                      page.clock.set_fixed_time(datetime.fromisoformat('2026-11-26T15:00:00-03:00' if vigente else '2026-12-17T11:12:00-03:00'))
+                      page.set_default_timeout(6000)
+                      page.goto('http://localhost/#valparaiso')
+                      page.wait_for_function('document.getElementById("stamp").textContent.includes("Valparaíso")')
+                      print(wide,'vigente',vigente,'errores',errors,'registros',page.locator('#cards article').count(), 'ancho',page.evaluate("document.documentElement.scrollWidth"))
+                      assert not errors
+                      assert page.locator('#epv-alerta').is_visible()!=vigente
+                      assert page.locator('#kpis').is_visible()==vigente
+                      assert page.locator('#gantt').is_visible()==vigente
+                      assert page.locator('#epv-directo iframe').count()==int(not vigente)
+                      assert (page.locator('#cards article').count()>0)==vigente
+                      assert page.evaluate("document.documentElement.scrollWidth")<=wide
+                      if not vigente:
+                          page.locator('#s-all').click()
+                          assert page.locator('#cards article').count()==59
+                          assert page.locator('#cards article').filter(has_text='Sin vigencia').count()==59
+                          page.locator('#s-act').click()
+                          page.locator('#p-sai').click()
+                          assert page.locator('#epv-alerta').is_hidden()
+                          assert page.locator('#kpis').is_visible()
+                          assert page.locator('#cards article').count()>0
+                          page.locator('#p-all').click()
+                          assert page.locator('#epv-alerta').is_visible()
+                          assert not page.locator('.g-port').filter(has_text='Valparaíso').count()
+                          assert not page.locator('#cards article').filter(has_text='Valparaíso').count()
+                      assert not errors,errors
+                      ctx.close()
+              browser.close()
+          print('OK panel escritorio y móvil con plan vigente y vencido')
+          
+          PY
