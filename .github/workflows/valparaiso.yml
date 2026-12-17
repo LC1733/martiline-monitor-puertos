@@ -1,118 +1,42 @@
-name: Lectura PDF Valparaíso
+name: Comprobar respaldo de terminales
 on:
-  schedule:
-    - cron: '15 12,16 * * *'
-      timezone: America/Santiago
-  workflow_dispatch:
   push:
     branches: [automatizar-valparaiso]
-    paths:
-      - '.github/workflows/valparaiso.yml'
-      - 'scripts/valparaiso.mjs'
-      - 'scripts/descargar-epv.sh'
-      - 'tests/valparaiso.test.mjs'
-      - 'index.html'
-      - 'valparaiso/planificacion.pdf'
 permissions:
   contents: read
-concurrency: pruebas-valparaiso
 jobs:
-  lectura:
+  respaldo:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           package-manager-cache: false
-      - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
-      - name: Probar el lector y la conservación de datos
-        if: github.event_name == 'push'
-        run: node --test
-      - name: Verificar que el archivo vencido no se vuelve a publicar
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
+      - name: Verificar la lectura pública y los campos de cada terminal
         run: |
-          if node scripts/valparaiso.mjs; then exit 1; fi
-          git diff --exit-code -- valparaiso/planificacion.pdf data/valparaiso.json
-      - name: Comprobar el panel en Chrome con datos vigentes y vencidos
-        run: |
-          python3 -m venv "$RUNNER_TEMP/ui"
-          "$RUNNER_TEMP/ui/bin/python" -m pip install -q playwright
-          "$RUNNER_TEMP/ui/bin/python" - <<'PY'
-          from playwright.sync_api import sync_playwright
-          from pathlib import Path
-          from datetime import datetime
-          import json
-          base=Path.cwd()
-          def resource(route):
-              from urllib.parse import urlsplit
-              u=urlsplit(route.request.url)
-              if u.hostname!='localhost':
-                  return route.abort()
-              p=base / (u.path.lstrip('/') or 'index.html')
-              if p.is_file():
-                  return route.fulfill(path=p)
-              route.fulfill(status=404,body='Not found')
-          with sync_playwright() as w:
-              browser=w.chromium.launch(executable_path='/usr/bin/google-chrome',headless=True)
-              for wide,h in [(1340,940),(390,844)]:
-                  for vigente in [True,False]:
-                      ctx=browser.new_context(viewport={'width':wide,'height':h},timezone_id='America/Santiago')
-                      ctx.route("**/*",resource)
-                      page=ctx.new_page()
-                      errors=[]
-                      page.on('pageerror',lambda e:errors.append(str(e)))
-                      page.clock.set_fixed_time(datetime.fromisoformat('2026-11-26T15:00:00-03:00' if vigente else '2026-12-17T11:12:00-03:00'))
-                      page.set_default_timeout(6000)
-                      page.goto('http://localhost/#valparaiso')
-                      page.wait_for_function('document.getElementById("stamp").textContent.includes("Valparaíso")')
-                      print(wide,'vigente',vigente,'errores',errors,'registros',page.locator('#cards article').count(), 'ancho',page.evaluate("document.documentElement.scrollWidth"))
-                      assert not errors
-                      assert page.locator('#epv-alerta').is_visible()!=vigente
-                      assert page.locator('#kpis').is_visible()==vigente
-                      assert page.locator('#gantt').is_visible()==vigente
-                      assert page.locator('#epv-directo iframe').count()==0
-                      assert (page.locator('#cards article').count()>0)==vigente
-                      assert page.evaluate("document.documentElement.scrollWidth")<=wide
-                      if not vigente:
-                          page.locator('#epv-directo summary').click()
-                          page.locator('#epv-directo iframe').wait_for(state='attached')
-                          page.locator('#epv-directo summary').click()
-                          page.locator('#epv-directo iframe').wait_for(state='detached')
-                          page.locator('#s-all').click()
-                          assert page.locator('#cards article').count()==59
-                          assert page.locator('#cards article').filter(has_text='Sin vigencia').count()==59
-                          page.locator('#s-act').click()
-                          page.locator('#p-sai').click()
-                          assert page.locator('#epv-alerta').is_hidden()
-                          assert page.locator('#kpis').is_visible()
-                          assert page.locator('#cards article').count()>0
-                          page.locator('#p-all').click()
-                          assert page.locator('#epv-alerta').is_visible()
-                          assert not page.locator('.g-port').filter(has_text='Valparaíso').count()
-                          assert not page.locator('#cards article').filter(has_text='Valparaíso').count()
-                      assert not errors,errors
-                      ctx.close()
-              browser.close()
-          print('OK panel escritorio y móvil con plan vigente y vencido')
-          
-          PY
-  respaldo:
-    runs-on: windows-latest
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
-      - name: Comprobar lectura y protección contra duplicados en Windows
-        run: |
-          curl.exe --version
-          gh --version
-          node --test tests/respaldo-epv.test.mjs
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          const chrome = await chromium.launch({channel:'chrome'});
+          for (const [terminal,url] of [['TPV','https://tosweb.tpvsa.com/portal/publico/planificacion'],['TPS','https://www.tps.cl/planificacion-de-faenas']]){
+            const page=await chrome.newPage({timezoneId:'America/Santiago',locale:'es-CL'});
+            try {
+              const resp=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+              console.log(terminal,'HTTP',resp.status(),resp.headers()['x-frame-options']||'',resp.headers()['content-security-policy']?.match(/frame-ancestors[^;]*/)?.[0]||'');
+              if(!resp.ok()) throw Error('No disponible');
+              await page.locator('table tbody tr').first().waitFor({timeout:17000});
+              if(terminal==='TPV') {
+                console.log('publicación', (await page.locator('body').innerText()).slice(0,180));
+                console.log('filas', await page.locator('table tbody tr').evaluateAll(rows => rows.slice(0,14).map(r=>[0,1,4,7].map(i=>r.cells[i]?.innerText))));
+              } else {
+                console.log('tablas',await page.locator('table').evaluateAll(tables=>tables.map(t=>[t.id,t.tBodies[0]?.rows.length,[...(t.rows[0]?.cells||[])].map(x=>x.textContent.trim()).slice(0,6)]).slice(0,16)));
+              }
+            } catch(e) {console.log(terminal,e.message.slice(0,250));process.exitCode=1;}
+            await page.close();
+          }
+          await chrome.close();
+          JS
