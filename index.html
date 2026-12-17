@@ -466,7 +466,7 @@ function renderCards(now){
     }
     var times='<div class="times">'+t.map(function(x){
       var v = x[0]==="Eslora" ? esc((n.loa||"").replace(/^LOA\s*/,"").split(" ")[0] ? (n.loa||"").replace(/^LOA\s*/,"").split(" ")[0]+" m" : "–")
-        : x[0]==="Atraque" && n.atracadaAntes ? "Antes del "+fmtT(n.inicio).slice(0,5) : fmtT(x[1]);
+        : x[0]==="Atraque" && n.atracadaAntes ? "Antes del "+fmtT(n.inicio).split(" ")[0] : fmtT(x[1]);
       return '<div><small>'+x[0]+'</small><span class="num">'+v+'</span></div>'; }).join("")+'</div>';
     if(st.k==="faena" && n.termino){ var ini=D(n.inicio).getTime(), fin=D(n.termino).getTime(), p=Math.round((now-ini)/(fin-ini)*100), h=Math.round((fin-now)/36e5);
       prog='<div><div class="prog"><i style="width:'+p+'%"></i></div><div class="prog-l"><span>'+(n.puerto==="San Antonio"?"Faena ":"Estadía ")+p+'%</span><span>'+(n.puerto==="San Antonio"?"Termina":"Zarpa")+' en ~'+h+' h</span></div></div>'; }
@@ -539,7 +539,7 @@ function renderTerminales(now){
   var v=datos.tpv, s=datos.tps, tv=aviso, ts=aviso;
   if(reciente(v) && now>=Date.parse(v.desde) && now<Date.parse(v.hasta)+60000 && now-Date.parse(v.publicacion)<72*36e5 && Date.parse(v.publicacion)<=now+900000){
     var escalas=v.registros.filter(function(n){return mostrar(n,"TPV");});
-    tv="<p>Publicado el "+fmtT(v.publicacion)+" · Hasta el "+fmtT(v.hasta).slice(0,5)+"</p>"+
+    tv="<p>Publicado el "+fmtT(v.publicacion)+" · Hasta el "+fmtT(v.hasta).split(" ")[0]+"</p>"+
       tabla(["Nave","Arribo","Atraque","Zarpe"],escalas.map(function(n){
         return "<tr><td><strong>"+esc(n.nave)+"</strong><small>Sitio "+esc(n.sitio)+"</small></td>"+hora(n.eta)+hora(n.etb)+hora(n.etd)+"</tr>";
       }))+"<p>Horas estimadas según TPV. Una nave puede tener más de una estadía en el sitio.</p>";
