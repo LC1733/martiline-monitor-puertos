@@ -32,7 +32,7 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
       - name: Probar el lector y la conservación de datos
         if: github.event_name == 'push'
-        run: node --test tests/valparaiso.test.mjs
+        run: node --test
       - name: Verificar que el archivo vencido no se vuelve a publicar
         run: |
           if node scripts/valparaiso.mjs; then exit 1; fi
@@ -74,10 +74,14 @@ jobs:
                       assert page.locator('#epv-alerta').is_visible()!=vigente
                       assert page.locator('#kpis').is_visible()==vigente
                       assert page.locator('#gantt').is_visible()==vigente
-                      assert page.locator('#epv-directo iframe').count()==int(not vigente)
+                      assert page.locator('#epv-directo iframe').count()==0
                       assert (page.locator('#cards article').count()>0)==vigente
                       assert page.evaluate("document.documentElement.scrollWidth")<=wide
                       if not vigente:
+                          page.locator('#epv-directo summary').click()
+                          page.locator('#epv-directo iframe').wait_for(state='attached')
+                          page.locator('#epv-directo summary').click()
+                          page.locator('#epv-directo iframe').wait_for(state='detached')
                           page.locator('#s-all').click()
                           assert page.locator('#cards article').count()==59
                           assert page.locator('#cards article').filter(has_text='Sin vigencia').count()==59
@@ -96,3 +100,19 @@ jobs:
           print('OK panel escritorio y móvil con plan vigente y vencido')
           
           PY
+  respaldo:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+      - name: Comprobar lectura y protección contra duplicados en Windows
+        run: |
+          curl.exe --version
+          gh --version
+          node --test tests/respaldo-epv.test.mjs
