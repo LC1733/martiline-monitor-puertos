@@ -1,8 +1,8 @@
 {
- "generado": "2026-12-16T16:44:00-03:00",
+ "generado": "2026-12-17T14:43:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Miercoles 16 Diciembre 2026",
- "publicacion_fecha": "2026-12-16T00:00:00-03:00",
+ "publicacion": "Jueves 17 Diciembre 2026",
+ "publicacion_fecha": "2026-12-17T00:00:00-03:00",
  "dolar": 1030.7,
  "naves": [
   {
@@ -69,6 +69,50 @@
     "reefer": 3,
     "mty": 170,
     "imo": 13
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "MSC CANDIDA",
+   "eta": "2026-12-15T06:00:00-03:00",
+   "atraque": "2026-12-17T21:00:00-03:00",
+   "inicio": "2026-12-17T23:00:00-03:00",
+   "termino": "2026-12-20T05:00:00-03:00",
+   "descarga": {
+    "total": 1743,
+    "reefer": 75,
+    "mty": 652,
+    "imo": 33
+   },
+   "embarque": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "KOTA CANTIK",
+   "eta": "2026-12-17T04:00:00-03:00",
+   "atraque": "2026-12-17T15:00:00-03:00",
+   "inicio": "2026-12-17T15:00:00-03:00",
+   "termino": "2026-12-18T22:00:00-03:00",
+   "descarga": {
+    "total": 665,
+    "reefer": 5,
+    "mty": 88,
+    "imo": 14
+   },
+   "embarque": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
    }
   }
  ]
