@@ -60,6 +60,7 @@ jobs:
             assert(tpvN>0 && tpsN>0);
             assert(await el('#kpis').isHidden() && await el('#naves').isHidden() && await el('#gantt').isHidden());
             assert((await el('iframe').count())===0);
+            if((await page.evaluate(()=>document.documentElement.scrollWidth))>width) console.log(await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>e.getBoundingClientRect().right>innerWidth && !e.closest('.dias-box')).map(e=>[e.localName, e.className,e.getBoundingClientRect().right]).slice(0,12)));
             assert((await page.evaluate(()=>document.documentElement.scrollWidth))<=width);
             await el('#q').fill(tpv.registros.find(r=>Date.parse(r.etd)>+prueba).nave);
             assert((await el('#tabla-tpv tbody tr').count())>0);
