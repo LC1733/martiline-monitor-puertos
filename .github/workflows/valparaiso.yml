@@ -7,7 +7,7 @@ permissions:
 jobs:
   fuentes:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
       - name: Verificar fechas y cobertura de las tablas oficiales de EPV
         run: |
@@ -25,9 +25,10 @@ jobs:
               return str(x)[:80]
           def datos(action):
               try:
-                  with urllib.request.urlopen(base+service+'?_action='+action,timeout=25) as r:
+                  with urllib.request.urlopen(base+service+'?_action='+action,timeout=100) as r:
                       raw=r.read(4000000)
                       print('Tipo',action, r.status, r.getheader('Content-Type'),len(raw))
+                      if not raw.strip().startswith((b'{',b'[')): print('Respuesta sin tabla',action,raw[:100].decode('utf-8','replace').replace('::',''))
                       data=json.loads(raw)
                       print('Muestra',action,json.dumps(muestra(data),ensure_ascii=False).replace('::','')[:2600])
                       fechas=re.findall(r'\b(?:20\d\d[-/]\d\d[-/]\d\d|\d\d[-/]\d\d[-/]20\d\d)\b',raw.decode('utf-8','replace'))
