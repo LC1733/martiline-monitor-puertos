@@ -482,17 +482,20 @@ function mostrarVigencia(now){
   document.getElementById("gantt").closest("section").hidden=soloValpo;
   var directo=document.getElementById("epv-directo");
   directo.hidden=!soloValpo;
-  if(soloValpo && !directo.querySelector("iframe")){
+  if(!soloValpo) directo.open=false;
+}
+document.getElementById("epv-directo").addEventListener("toggle",function(){
+  var directo=this, anterior=directo.querySelector("iframe");
+  if(!directo.open && anterior) anterior.remove();
+  if(directo.open && !directo.hidden && !anterior){
     var frame=document.createElement("iframe");
     frame.title="Planificación naviera en el sitio de Puerto Valparaíso";
     frame.referrerPolicy="no-referrer";
     frame.setAttribute("sandbox","allow-scripts allow-same-origin");
     frame.src="https://pln.puertovalparaiso.cl/pln/?simple=1";
-    directo.open=true;
     directo.appendChild(frame);
   }
-  if(!soloValpo && directo.querySelector("iframe")) directo.querySelector("iframe").remove();
-}
+});
 function render(){
   var now=Date.now();
   mostrarVigencia(now);

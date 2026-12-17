@@ -40,9 +40,18 @@ El panel consulta los datos de Valparaíso al abrirlo y cada 10 minutos mientras
 
 Si la descarga desde GitHub falla y se dispone de un PDF vigente, se puede subir el archivo oficial con el nombre `planificacion.pdf` a [valparaiso/](https://github.com/LC1733/martiline-monitor-puertos/upload/main/valparaiso). El flujo validará esa copia sin volver a descargarla. Para evitar exponer información privada en este repositorio público, subir únicamente la planificación pública de EPV.
 
+### Respaldo opcional desde una red con acceso a EPV
+
+Si EPV responde en una oficina pero falla desde GitHub, `scripts/respaldo-epv.mjs` puede enviar el PDF oficial a la misma validación de Actions. El flujo principal funciona de manera independiente. El repositorio no instala ninguna tarea en los equipos.
+
+1. En una copia de este proyecto, con Node.js 22 y curl disponibles, ejecutar `npm install --ignore-scripts`.
+2. Probar con `node scripts/respaldo-epv.mjs`. Esta prueba descarga en una carpeta temporal y verifica el documento sin publicarlo.
+3. Si el PDF es vigente y el equipo ya tiene GitHub CLI con una sesión autorizada para este repositorio, `node scripts/respaldo-epv.mjs --publicar` compara las fechas y envía únicamente un PDF oficial con cambios. No se deben guardar contraseñas ni tokens en el proyecto. El panel solo se actualiza si Actions valida la copia.
+4. Si se decide activar este respaldo en Windows, el Programador de tareas puede ejecutar `node.exe` con los argumentos `"C:\ruta\del\proyecto\scripts\respaldo-epv.mjs" --publicar` desde la cuenta que ya tiene acceso. Usar la ruta real del equipo y horas posteriores a los intentos de GitHub, por ejemplo 12:30 y 16:30 en Chile.
+
 ### Comprobación local
 
-Con Node.js 22 y las dependencias de `package.json` instaladas, ejecutar `node --test tests/valparaiso.test.mjs`. Las pruebas usan el PDF guardado y una carpeta temporal. La validación de una captura real usa siempre la hora actual.
+Con Node.js 22 y las dependencias de `package.json` instaladas, ejecutar `node --test`. Las pruebas usan el PDF guardado y una carpeta temporal. La validación de una captura real usa siempre la hora actual.
 
 ## Notas
 
