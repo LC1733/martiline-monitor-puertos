@@ -5,56 +5,26 @@ on:
 permissions:
   contents: read
 jobs:
-  comprobar:
-    runs-on: macos-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Descargar planificación oficial de EPV
-        run: |
-          curl --fail --silent --show-error --proto '=https' --connect-timeout 20 --max-time 35 \
-            --max-filesize 10485760 \
-            --write-out 'Respuesta %{http_code}, tipo %{content_type}, bytes %{size_download}\n' \
-            --output "$RUNNER_TEMP/epv.pdf" https://pln.puertovalparaiso.cl/pln/pdf
-          head -c 5 "$RUNNER_TEMP/epv.pdf" | grep -q '^%PDF-'
-      - run: npm install --no-audit --no-fund --ignore-scripts
-      - name: Leer publicación, vigencia y naves sin publicar
-        run: |
-          node --input-type=module - "$RUNNER_TEMP/epv.pdf" <<'JS'
-          import { procesar } from './scripts/valparaiso.mjs';
-          const d = await procesar(process.argv[2]);
-          console.log('Fecha EPV', d.publicacion, d.ventana, 'Registros', d.naves.length);
-          if (!d.naves.length || !(Date.parse(d.ventana.hasta) >= Date.now())) throw Error('Sin programación vigente');
-          JS
   fuentes:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 3
     steps:
-      - name: Verificar fuentes públicas de programación naviera
+      - name: Identificar las fuentes de la tabla pública de naves de EPV
         run: |
           python3 - <<'PY'
-          import urllib.request, re, concurrent.futures
-          def consultar(url):
-              try:
-                  with urllib.request.urlopen(url,timeout=20) as r:
-                      pagina=r.read(2000000).decode('utf-8',errors='replace')
-                      enlaces=re.findall(r'<(?:script|iframe|a|link)\b[^>]*?(?:src|href)=["\']([^"\']+)["\']',pagina,flags=re.I)
-                      refs = [x.split('?')[0] for x in enlaces if re.search(r'naviera|planific|pln\.|itinerar|faenas|\.js$',x,re.I) and not re.search(r'jquery|bootstrap|google|facebook|owl|swiper|fontawesome|analytics',x,re.I)]
-                      print(url, r.status, len(pagina), 'Enlaces públicos',refs[:28])
-                      for p in re.findall(r'.{0,50}(?:planificacion|puertovalparaiso.cl/pln|fecha publicaci|pln/).{0,75}',pagina,re.I)[:12]:
-                          print('   ', p.replace('::',''))
-              except Exception as e: print(url,str(e)[:120])
-          with concurrent.futures.ThreadPoolExecutor(4) as pool:
-              list(pool.map(consultar,[
-                  'https://www.puertovalparaiso.cl/planificacion_naviera',
-                  'https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html',
-                  'https://pln.puertovalparaiso.cl/pln/?simple=1',
-                  'https://www.tps.cl/planificacion-de-faenas',
-                  'https://tosweb.tpvsa.com/portal/publico/planificacion'
-              ]))
+          from urllib.request import urlopen
+          from urllib.parse import urljoin, urlsplit
+          import re,concurrent.futures,html
+          url='https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html'
+          def buscar(u):
+              pagina=urlopen(u,timeout=15).read(3000000).decode('utf8',errors='replace')
+              bloques=pagina if u!=url else ' '.join(re.findall('<script[^>]*>(.*?)</script>',pagina,re.I|re.S))
+              segmentos=re.findall(r'.{0,70}(?:[Pp]lanificaci[oó]n|[Nn]aviera|[Nn]aves(A|G|P|_|\s)|[Aa]nunciadas|[Aa]traques|[Pp]uerto[Vv]alparaiso.cl/[^/]+/nave).{0,95}'.replace('(A|G|P|_|\\s)','(?:A|G|P|_|\\s)'),bloques)
+              print('Datos de programación',u.split('?')[0], [x.replace('::','') for x in segmentos if isinstance(x,str)][:18])
+              return pagina
+          pagina=buscar(url)
+          links=[urljoin(url,html.unescape(p)) for p in re.findall(r'<script\b[^>]*?src\s*=\s*["\']([^"\']+)["\']',pagina,re.I) if not re.search('jquery|bootstrap|fontawesome|gtag|google|swiper|tooltip|owl|slick|analytics|moment|fancybox',p,re.I)]
+          print('Recursos de la tabla pública', [u.split('?')[0] for u in links][:15])
+          with concurrent.futures.ThreadPoolExecutor(3) as pool:
+              list(pool.map(buscar,[l for l in links if urlsplit(l).netloc=='www.puertovalparaiso.cl' and urlsplit(l).scheme=='https'][:8]))
           PY
