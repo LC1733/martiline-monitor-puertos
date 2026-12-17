@@ -9,22 +9,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Identificar las fuentes de la tabla pública de naves de EPV
+      - name: Verificar fechas y cobertura de las tablas oficiales de EPV
         run: |
           python3 - <<'PY'
-          from urllib.request import urlopen
-          from urllib.parse import urljoin, urlsplit
-          import re,concurrent.futures,html
-          url='https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html'
-          def buscar(u):
-              pagina=urlopen(u,timeout=15).read(3000000).decode('utf8',errors='replace')
-              bloques=pagina if u!=url else ' '.join(re.findall('<script[^>]*>(.*?)</script>',pagina,re.I|re.S))
-              segmentos=re.findall(r'.{0,70}(?:[Pp]lanificaci[oó]n|[Nn]aviera|[Nn]aves(A|G|P|_|\s)|[Aa]nunciadas|[Aa]traques|[Pp]uerto[Vv]alparaiso.cl/[^/]+/nave).{0,95}'.replace('(A|G|P|_|\\s)','(?:A|G|P|_|\\s)'),bloques)
-              print('Datos de programación',u.split('?')[0], [x.replace('::','') for x in segmentos if isinstance(x,str)][:18])
-              return pagina
-          pagina=buscar(url)
-          links=[urljoin(url,html.unescape(p)) for p in re.findall(r'<script\b[^>]*?src\s*=\s*["\']([^"\']+)["\']',pagina,re.I) if not re.search('jquery|bootstrap|fontawesome|gtag|google|swiper|tooltip|owl|slick|analytics|moment|fancybox',p,re.I)]
-          print('Recursos de la tabla pública', [u.split('?')[0] for u in links][:15])
-          with concurrent.futures.ThreadPoolExecutor(3) as pool:
-              list(pool.map(buscar,[l for l in links if urlsplit(l).netloc=='www.puertovalparaiso.cl' and urlsplit(l).scheme=='https'][:8]))
+          import json, re, urllib.request, concurrent.futures
+          base='https://www.puertovalparaiso.cl'
+          service='/cgi-bin/planificacion_naviera/servicios.pl'
+          with urllib.request.urlopen(base+'/epv/js-local/Planning.class.js',timeout=20) as r:
+              script=r.read(500000).decode('utf-8','replace')
+          actions=re.findall(r'''_action\s*:\s*['"](get_[a-z_]+)['"]''',script)
+          print('Lecturas de la tabla',actions)
+          def muestra(x):
+              if isinstance(x,list): return [len(x),muestra(x[0]) if x else None]
+              if isinstance(x,dict): return {k:muestra(v) for k,v in list(x.items())[:24] if not re.search('email|mail|telef|contact|movil|fono|rut|persona',str(k),re.I)}
+              return str(x)[:80]
+          def datos(action):
+              try:
+                  with urllib.request.urlopen(base+service+'?_action='+action,timeout=25) as r:
+                      raw=r.read(4000000)
+                      print('Tipo',action, r.status, r.getheader('Content-Type'),len(raw))
+                      data=json.loads(raw)
+                      print('Muestra',action,json.dumps(muestra(data),ensure_ascii=False).replace('::','')[:2600])
+                      fechas=re.findall(r'\b(?:20\d\d[-/]\d\d[-/]\d\d|\d\d[-/]\d\d[-/]20\d\d)\b',raw.decode('utf-8','replace'))
+                      print('Fechas',action,fechas[:5],fechas[-4:])
+              except Exception as e: print('Respuesta',action,str(e)[:150])
+          with concurrent.futures.ThreadPoolExecutor(2) as pool:
+              list(pool.map(datos,[x for x in ['get_pln','get_anunciadas'] if x in actions]))
+          
           PY
