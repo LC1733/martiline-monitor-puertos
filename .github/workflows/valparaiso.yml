@@ -1,40 +1,43 @@
 name: Lectura PDF Valparaíso
 on:
+  schedule:
+    - cron: '15 12,16 * * *'
+      timezone: America/Santiago
+  workflow_dispatch:
   push:
     branches: [automatizar-valparaiso]
+    paths:
+      - '.github/workflows/valparaiso.yml'
+      - 'scripts/valparaiso.mjs'
+      - 'scripts/descargar-epv.sh'
+      - 'tests/valparaiso.test.mjs'
+      - 'valparaiso/planificacion.pdf'
 permissions:
   contents: read
+concurrency: pruebas-valparaiso
 jobs:
-  fuentes:
+  lectura:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
     steps:
-      - name: Verificar fechas y cobertura de las tablas oficiales de EPV
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+      - name: Probar el lector y la conservación de datos
+        if: github.event_name == 'push'
+        run: node --test tests/valparaiso.test.mjs
+      - name: Verificar que el archivo vencido no se vuelve a publicar
         run: |
-          python3 - <<'PY'
-          import json, re, urllib.request, concurrent.futures
-          base='https://www.puertovalparaiso.cl'
-          service='/cgi-bin/planificacion_naviera/servicios.pl'
-          with urllib.request.urlopen(base+'/epv/js-local/Planning.class.js',timeout=20) as r:
-              script=r.read(500000).decode('utf-8','replace')
-          actions=re.findall(r'''_action\s*:\s*['"](get_[a-z_]+)['"]''',script)
-          print('Lecturas de la tabla',actions)
-          def muestra(x):
-              if isinstance(x,list): return [len(x),muestra(x[0]) if x else None]
-              if isinstance(x,dict): return {k:muestra(v) for k,v in list(x.items())[:24] if not re.search('email|mail|telef|contact|movil|fono|rut|persona',str(k),re.I)}
-              return str(x)[:80]
-          def datos(action):
-              try:
-                  with urllib.request.urlopen(base+service+'?_action='+action,timeout=100) as r:
-                      raw=r.read(4000000)
-                      print('Tipo',action, r.status, r.getheader('Content-Type'),len(raw))
-                      if not raw.strip().startswith((b'{',b'[')): print('Respuesta sin tabla',action,raw[:100].decode('utf-8','replace').replace('::',''))
-                      data=json.loads(raw)
-                      print('Muestra',action,json.dumps(muestra(data),ensure_ascii=False).replace('::','')[:2600])
-                      fechas=re.findall(r'\b(?:20\d\d[-/]\d\d[-/]\d\d|\d\d[-/]\d\d[-/]20\d\d)\b',raw.decode('utf-8','replace'))
-                      print('Fechas',action,fechas[:5],fechas[-4:])
-              except Exception as e: print('Respuesta',action,str(e)[:150])
-          with concurrent.futures.ThreadPoolExecutor(2) as pool:
-              list(pool.map(datos,[x for x in ['get_pln','get_anunciadas'] if x in actions]))
-          
-          PY
+          if node scripts/valparaiso.mjs; then exit 1; fi
+          git diff --exit-code -- valparaiso/planificacion.pdf data/valparaiso.json
+      - name: Probar la descarga en vivo y validar sin publicar
+        run: |
+          set -euo pipefail
+          bash scripts/descargar-epv.sh "$RUNNER_TEMP/epv.pdf"
+          node scripts/valparaiso.mjs "$RUNNER_TEMP/epv.pdf"
