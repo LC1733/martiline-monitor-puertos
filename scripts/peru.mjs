@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { sinAcentos, anioCercano, MESES } from './tz.mjs';
+import { sinAcentos } from './tz.mjs';
 
 const DIA = 86400000, HORA = 3600000;
 const ARCHIVO = 'data/peru.json';
@@ -32,7 +32,8 @@ function vigente(etb,etd,ahora) {
   return a>=ahora-14*DIA && a<=ahora+30*DIA && z>a && z-a<=21*DIA && z>ahora;
 }
 function corte(valor,etb) {
-  const s=horaPE(valor);
+  let s;
+  try { s=horaPE(valor); } catch { return null; }
   return s && s<=etb && Date.parse(etb)-Date.parse(s)<14*DIA ? s : null;
 }
 export function leerDP(filas, ahora=Date.now()) {
@@ -42,7 +43,9 @@ export function leerDP(filas, ahora=Date.now()) {
   const registros=[];
   for (const f of filas.slice(inicio+1)) {
     if (f.length!==14 || !/^(20INBOUND|30ARRIVED|40WORKING|50COMPLETE)$/.test(clave(f[1])) || !vacio(f[12])) continue;
-    const etb=horaPE(f[7]), etd=horaPE(f[11]);
+    // Algunos viajes todavía carecen de una fecha válida de zarpe.
+    let etb,etd;
+    try { etb=horaPE(f[7]); etd=horaPE(f[11]); } catch { continue; }
     if (!vigente(etb,etd,ahora)) continue;
     registros.push({puerto:'Callao',terminal:'DP World',nave:campo(f[2]),viaje:limpio(f[4]),entrada:limpio(f[3]),
       linea:limpio(f[0]),servicio:limpio(f[5]),etb,etd,seca:corte(f[8],etb),reefer:corte(f[9],etb),
@@ -241,6 +244,137 @@ function fechaVUCE(s) {
   return fecha(+r[1],+r[2],+r[3],+r[4],+r[5],+(r[6]||0));
 }
 
+// Cada DUE corresponde a una escala. No emparejar por el solo nombre de la nave.
+export function leerVUCE(arribos,zarpes,ahora=Date.now()) {
+  const escalas=new Map(), hoy=lima(ahora).slice(0,10);
+  for (const [filas,tipo] of [[arribos,'ETA'],[zarpes,'ETD']]) {
+    const [cab,...datos]=filas;
+    const columnas=cab?.map(clave);
+    if (!columnas || !columnas[0]?.endsWith('DUE') || columnas[1]!=='NAVE' || columnas[2]!==tipo)
+      throw Error('VUCE cambió las columnas de '+tipo);
+    const lugar=columnas.indexOf('LUGAR'), atraque=columnas.indexOf('ETB'), clase=columnas.indexOf('TIPO NAVE');
+    for (const f of datos) {
+      const due=clave(f[0]), m=due.match(/^([A-Z]{3})-20\d\d-\d{3,7}$/);
+      if (!m || !Object.hasOwn(puertos,m[1]) || f.length!==columnas.length) continue;
+      const nave=campo(f[1]), fecha=fechaVUCE(f[2]);
+      if (!fecha || Date.parse(fecha)<ahora-14*DIA || Date.parse(fecha)>ahora+31*DIA) continue;
+      const n=escalas.get(due)||{due,puerto:puertos[m[1]],nave,terminal:'Sin terminal informado',eta:null,etb:null,etd:null};
+      if (clave(n.nave)!==clave(nave)) throw Error('Dos nombres para un mismo DUE');
+      const llave=tipo.toLowerCase();
+      if(n[llave] && n[llave]!==fecha) throw Error('Fechas incompatibles para la misma escala');
+      n[llave]=fecha;
+      if (lugar>=0 && !vacio(f[lugar]) && (tipo==='ETA'||n.terminal==='Sin terminal informado')) n.terminal=campo(f[lugar],145);
+      if (clase>=0 && !vacio(f[clase])) n.tipo=campo(f[clase],65);
+      if (atraque>=0 && !vacio(f[atraque])) n.etb=fechaVUCE(f[atraque]);
+      escalas.set(due,n);
+    }
+  }
+  const registros=[...escalas.values()].filter(n=>{
+    if (n.etd && Date.parse(n.etd)<=ahora) return false;
+    if (n.etd && (n.etb||n.eta) && n.etd<=(n.etb||n.eta)) return false;
+    if (n.etb && Math.abs(ahora-Date.parse(n.etb))>31*DIA) return false;
+    return n.etd || (n.etb||n.eta)?.slice(0,10)>=hoy;
+  });
+  if(!registros.length) throw Error('Sin movimientos nacionales vigentes');
+  return registros;
+}
+
+async function elegirDia(p,campo,iso,base) {
+  const [y,m,d]=iso.split('-').map(Number);
+  await campo.click();
+  const cal=p.locator('mat-calendar:visible').first();
+  await cal.waitFor();
+  if(iso.slice(0,7)!==base.slice(0,7)) await cal.locator('button.mat-calendar-next-button').click();
+  const boton=cal.locator('button.mat-calendar-body-cell').filter({hasText:new RegExp('^\\s*'+d+'\\s*$')}).first();
+  const etiqueta=clave(await boton.getAttribute('aria-label'));
+  if(etiqueta!==d+' DE '+meses[m-1]+' DE '+y) throw Error('No coincide la fecha de VUCE');
+  await boton.click();
+  await cal.waitFor({state:'hidden'});
+  if(await campo.inputValue()!==DOS(d)+'/'+DOS(m)+'/'+y) throw Error('Fecha de consulta no seleccionada');
+}
+
+// Las tablas auxiliares para móviles repiten los datos. Leer solo las filas de
+// la tabla principal y cotejar la cantidad final con el total de la interfaz.
+async function paginaVUCE(p,tipo,primera,tamano=25) {
+  await p.waitForFunction(({tipo,primera,tamano})=>{
+    const t=document.querySelector('table');
+    const c=document.body.innerText.match(/(\d+) al (\d+) de (\d+) resultados/i);
+    if(!c||Number(c[1])!==primera||Number(c[2])!==Math.min(primera+tamano-1,Number(c[3]))||Number(c[3])<1)return false;
+    return t?.rows[0]?.cells[2]?.innerText.trim()===tipo && t.rows.length===Number(c[2])-primera+2 &&
+      t.rows[1]?.cells[0]?.innerText.includes('-20');
+  },{tipo,primera,tamano},{timeout:32000});
+  const r=await filas(p.locator('table').first());
+  const m=(await p.locator('body').innerText()).match(/(\d+) al (\d+) de (\d+) resultados/i);
+  return {filas:r.slice(1),cab:r[0],total:Number(m[3])};
+}
+async function movimientos(p,tipo) {
+  const tam=p.locator('select').filter({hasText:'100'}).first();
+  const cantidad=Number(await tam.inputValue());
+  let pg=await paginaVUCE(p,tipo,1,cantidad);
+  if(cantidad!==100 && pg.total>cantidad) {
+    await tam.selectOption({label:'100'});
+    pg=await paginaVUCE(p,tipo,1,100);
+  }
+  const salida=[...pg.filas], total=pg.total;
+  if(total>1400) throw Error('Volumen inesperado en VUCE');
+  while(salida.length<total) {
+    await p.getByText('chevron_right',{exact:true}).first().click();
+    const next=await paginaVUCE(p,tipo,salida.length+1,100);
+    if(next.total!==total || !next.filas.length || next.filas[0][0]===pg.filas[0][0]) throw Error('Cambió la paginación de VUCE');
+    salida.push(...next.filas);
+    pg=next;
+  }
+  if(salida.length!==total || new Set(salida.map(f=>f[0])).size!==total) throw Error('Cantidad o duplicados en VUCE');
+  console.log('VUCE',tipo,total,JSON.stringify([...new Set(salida.map(r=>r[0].slice(0,3)))]));
+  return [pg.cab,...salida];
+}
+async function consultaNacional(p) {
+  await abrir(p,URLS.vuce);
+  const abrirFiltros=p.locator('button').filter({hasText:/Filtros/i}).first();
+  await abrirFiltros.click();
+  const todos=p.locator('select').filter({hasText:'TODOS LOS PUERTOS'}).first();
+  const op=p.locator('select').filter({hasText:'SELECCIONE'}).first();
+  await op.locator('option').nth(1).waitFor({state:'attached',timeout:23500});
+  await p.locator('table').first().locator('tr').nth(1).waitFor({state:'attached',timeout:10500}).catch(()=>{});
+  await op.selectOption({label:'Programación de Arribo y Zarpe'});
+  await todos.selectOption({label:'TODOS LOS PUERTOS'});
+  const check=p.locator('input[type=checkbox]').first();
+  if(await check.isChecked()) await check.uncheck();
+  const fechas=p.getByPlaceholder('dd/mm/aaaa');
+  const ahora=Date.now(),desde=lima(ahora).slice(0,10),hasta=lima(ahora+7*DIA).slice(0,10);
+  await elegirDia(p,fechas.first(),desde,desde);
+  await elegirDia(p,fechas.last(),hasta,desde);
+  if(clave(await todos.locator('option:checked').innerText())!=='TODOS LOS PUERTOS') throw Error('No se activó la consulta nacional');
+  await p.locator('button').filter({hasText:/^Filtrar$/i}).first().click();
+  await p.waitForLoadState('networkidle',{timeout:7500}).catch(()=>{});
+  const partes={};
+  for (const tipo of ['ETA','ETD']) {
+    try{
+      if(tipo==='ETD')await p.locator('button').filter({hasText:/^ZARPE$/i}).first().click();
+      const listado=await movimientos(p,tipo);
+      if (listado.length<3 || new Set(listado.slice(1).map(f=>f[0].split('-')[0])).size<2) throw Error('La selección no abarca varios puertos');
+      partes[tipo]=listado;
+    }catch(e){console.warn('VUCE',tipo,e.message.slice(0,210));}
+  }
+  if(!partes.ETA&&!partes.ETD)throw Error('No se recuperaron los movimientos nacionales');
+  const registros=leerVUCE(partes.ETA||[['N° DUE','Nave','ETA']],partes.ETD||[['N° DUE','Nave','ETD']]);
+  return {desde,hasta,parcial:!partes.ETA?'Solo zarpes':!partes.ETD?'Solo arribos':null,registros};
+}
+async function vuce(p) {
+  let anterior;
+  for(let i=0;i<2;i++){
+    try {
+      const actual=await consultaNacional(p);
+      if(!actual.parcial)return actual;
+      if(!anterior || anterior.registros.length<actual.registros.length) anterior=actual;
+    } catch(e) {
+      console.warn('Consulta VUCE',e.message.slice(0,140));
+      if(i && !anterior)throw e;
+    }
+  }
+  return anterior;
+}
+
 export function validarFuente(serie,ahora,anterior=null) {
   const {registros,publicacion}=serie;
   if (!Array.isArray(registros)||registros.length>2500) throw Error('Cantidad de escalas inesperada');
@@ -265,7 +399,7 @@ async function main() {
   const {chromium}=await import('playwright-core');
   const anterior=fs.existsSync(ARCHIVO)?JSON.parse(fs.readFileSync(ARCHIVO,'utf8')).fuentes:{};
   const fuentes={},browser=await chromium.launch({channel:'chrome',chromiumSandbox:true});
-  const responsables={dp,par,sal,ilo};
+  const responsables={vuce,dp,par,sal,ilo};
   let validas=0;
   async function leer([id,lector]){
     const page=await browser.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:false});

@@ -7,7 +7,7 @@ permissions:
 jobs:
   lectura:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v5
         with:
@@ -17,51 +17,21 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Comparar arribo y zarpe en un intervalo nacional
+      - name: Preparar la lectura segura de las juntas de puerto
         run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          fi
+      - name: Validar y leer las fuentes públicas
+        run: |
+          node --test
+          node scripts/peru.mjs
           node --input-type=module <<'JS'
-          import {chromium} from 'playwright-core';
-          const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
-          const page=async()=>{const p=await b.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:false});p.setDefaultTimeout(14000);return p;};
-          const urls={"dp":"https://naves.dpworldcallao.com.pe/programacion/","apm":"https://www.apmterminals.com/es/callao/e-tools/vessel-schedule","tcsa":"https://www.transportadoracallao.com.pe/programacion-de-naves-2/","paita":"https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf","sal":"https://www.sti.com.pe/junta-del-dia","tis":"https://www.tisur.com.pe/","par":"https://portal.pdparacas.com.pe:8083/programacion.php","enapu":"https://www.enapu.com.pe/consultaenlinea/Home","cma":"https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True","pue":"https://www.puertopaita.com/","salpdf":"https://www.sti.com.pe/sites/default/files/2026/junta/12/SITUACION%20PORTUARIA%2017%20DE%20DICIEMBRE%20DEL%202026.pdf","dic":"https://www.dicapi.mil.pe/estado-de-puertos","chy":"https://coscochancay.pe/","vuce":"https://landing.vuce.gob.pe/cp2-public/ext-due/"};
-          const read=async p=> (await p.locator('body').innerText()).replace(/\s+/g,' ');
-          const visible=async p=>p.evaluate(()=>[...document.querySelectorAll('input,select,button')].filter(e=>e.getClientRects().length).map(e=>[e.localName,e.type,e.placeholder,e.innerText.slice(0,110),e.value]).slice(0,23));
-          async function ver(k) {
-           const p=await page();
-           try{
-           const r=await p.goto(urls[k],{waitUntil:'domcontentloaded',timeout:35000});
-           if(!r?.ok()){console.log(k,'no disponible',r?.status());return}
-           await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
-           if(k==='vuce'){
-             const tabla=async()=>p.evaluate(()=>{const t=document.querySelector('table');return [t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText)),[...new Set([...t.rows].slice(1).map(r=>r.cells[0]?.innerText.slice(0,3)))]];});
-             const t=p.locator('table').first();
-             await p.locator('button').filter({hasText:/Filtros/i}).first().click();
-             const puertos=p.locator('select').filter({hasText:'TODOS LOS PUERTOS'}).first(),op=p.locator('select').filter({hasText:'SELECCIONE'}).first();
-             await op.locator('option').nth(1).waitFor({state:'attached',timeout:24000}).catch(()=>{});
-             await t.locator('tr').nth(1).waitFor({state:'attached',timeout:8500}).catch(()=>{});
-             console.log('op',await op.locator('option').count(),await puertos.locator('option').count(),(await read(p)).slice(0,410));
-             if(await op.locator('option').count()>1) await op.selectOption({index:1});
-             await puertos.selectOption({index:0});
-             const check=p.locator('input[type=checkbox]').first();
-             if(await check.isChecked())await check.uncheck();
-             const fechas=p.getByPlaceholder('dd/mm/aaaa');
-             for(const [i,d] of [[0,'18'],[1,'25']]){
-               await fechas.nth(i).click();
-               const day=p.locator('button.mat-calendar-body-cell').filter({hasText:new RegExp('^\\s*'+d+'\\s*$')}).first();
-               console.log('dia',d,await day.getAttribute('aria-label'),await day.isEnabled());
-               if(await day.isEnabled())await day.click();else await p.locator('.mat-calendar-body-today').first().click();
-             }
-             console.log('enviando',await fechas.first().inputValue(), await fechas.last().inputValue());
-             await p.locator('button').filter({hasText:/^Filtrar$/i}).first().click({timeout:6500});
-             await p.waitForLoadState('networkidle',{timeout:8500}).catch(()=>{});
-             await t.locator('tr').nth(10).waitFor({state:'attached',timeout:11500}).catch(()=>{});
-             console.log('ARRIBO',JSON.stringify(await tabla()),(await read(p)).match(/\d+ al \d+ de \d+ resultados/)?.[0], (await read(p)).slice(-160));
-             await p.locator('button').filter({hasText:/ZARPE/i}).first().click({timeout:4500});
-             await p.waitForLoadState('networkidle',{timeout:8500}).catch(()=>{});
-             await t.locator('tr').nth(2).waitFor({state:'attached',timeout:12500}).catch(()=>{});
-             console.log('ZARPES',JSON.stringify(await tabla()),(await read(p)).slice(0,470),(await read(p)).match(/\d+ al \d+ de \d+ resultados/)?.[0]);
-           }
-           }catch(e){console.log(k,e.message.slice(0,770),(await read(p)).slice(-230))}finally{await p.close()}
+          import fs from 'node:fs';
+          const d=JSON.parse(fs.readFileSync('data/peru.json'));
+          for(const [k,s] of Object.entries(d.fuentes)){
+            const p=Object.groupBy(s.registros,n=>n.puerto);
+            console.log(k,JSON.stringify(Object.entries(p).map(([nombre,rs])=>[nombre,rs.length,rs.filter(n=>n.etb).length,rs.filter(n=>n.etd).length])));
+            console.log('Muestra',k,JSON.stringify(s.registros.slice(0,2)).slice(0,650));
           }
-          await ver('vuce');await b.close();
           JS
