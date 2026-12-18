@@ -1,0 +1,74 @@
+name: Programación de puertos de Perú
+on:
+  schedule:
+    # Hora de Lima (UTC-5) 05:20, 11:20, 17:20 y 23:20.
+    - cron: '20 4,10,16,22 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peru.yml'
+      - 'scripts/peru.mjs'
+      - 'tests/peru.test.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: puertos-peru
+  cancel-in-progress: false
+jobs:
+  captura:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Preparar Chrome y probar las reglas de lectura
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
+          node --test tests/peru.test.mjs
+      - name: Preparar el lector de la junta de Salaverry
+        continue-on-error: true
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          fi
+      - name: Actualizar la programación de Perú
+        run: node scripts/peru.mjs
+      - name: Publicar solo los datos validados de Perú
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- data/peru.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Perú · escalas de puertos $(TZ=America/Lima date +'%F %H:%M') Lima" -- data/peru.json
+            gh auth setup-git
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Comparar la publicación con el archivo verificado
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            if curl --silent --show-error --fail --max-time 16 \
+              "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/data/peru.json?rev=$(git rev-parse HEAD)&intento=$i" \
+              -o "$RUNNER_TEMP/peru.json" && cmp -s data/peru.json "$RUNNER_TEMP/peru.json"; then
+              echo "El archivo de Perú publicado coincide con las escalas verificadas." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::No se pudo verificar la publicación de Perú."
+          exit 1
