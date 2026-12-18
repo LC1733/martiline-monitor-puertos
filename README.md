@@ -1,6 +1,6 @@
 # Martiline Monitor Puertos
 
-Panel interno de Martiline con la programación de naves de **STI San Antonio** y **Puerto Valparaíso (TPS / TPV)**, y la **condición de oleaje y viento** frente a ambos puertos.
+Panel de Martiline con programación de naves en **Chile y Perú**. La vista de Chile incluye STI San Antonio, Puerto Valparaíso (TPS / TPV) y el pronóstico de oleaje y viento.
 
 **Ver el panel:** https://lc1733.github.io/martiline-monitor-puertos/
 
@@ -13,9 +13,30 @@ Accesos directos: `#san-antonio` · `#valparaiso` · `#condicion`
 | STI San Antonio | Diario 14:40 y 16:40 (hora de verano de Chile) | Automático (GitHub Actions lee la página pública de STI) |
 | Puerto Valparaíso | Diario a las 12:15 y 16:15 de Chile continental | GitHub Actions descarga y valida el PDF oficial de EPV |
 | TPV y TPS | Si falla la revisión de EPV en la rama principal | Chrome lee las tablas públicas de ambos terminales |
+| Perú | 05:20, 11:20, 17:20 y 23:20 de Lima | GitHub Actions consulta la VUCE y los terminales disponibles |
 | Condición de puertos | Cada 3 horas | Automático (pronóstico Open-Meteo) |
 
-## Vigilancia automática (alertas)
+## Perú
+
+[Monitor de Perú](https://lc1733.github.io/martiline-monitor-puertos/peru.html) · [Historial de GitHub Actions](https://github.com/LC1733/martiline-monitor-puertos/actions/workflows/peru.yml)
+
+La página **Perú** usa la hora de Lima (UTC−5). Permite filtrar por puerto, período, atraque, muelle, zarpe y cierre de carga. El buscador admite nave, terminal, viaje y número de DUE (Documento Único de Escala). Cada fila enlaza la fuente y muestra la hora en que se consultó. Los totales reflejan los filtros aplicados. Los puertos sin resultados verificados pueden tener operaciones fuera de la cobertura.
+
+| Fuente | Alcance de la lectura |
+|---|---|
+| [VUCE](https://landing.vuce.gob.pe/cp2-public/ext-due/) | Arribos y zarpes de los puertos con código reconocido, desde hoy hasta siete días después. Comprueba el período y el total del Excel oficial, con la tabla pública como alternativa. Combina arribos y zarpes por DUE y nombre de nave. |
+| [DP World Callao](https://naves.dpworldcallao.com.pe/programacion/) | Atraque y zarpe estimados, viajes, estado de faena y cierres de carga seca y refrigerada. |
+| [Puerto de Paracas](https://www.pdparacas.com.pe/programacion-de-naves/) | Naves anunciadas y en puerto en Pisco, con amarradero cuando figura en la tabla. |
+| [Salaverry Terminal Internacional](https://www.sti.com.pe/junta-del-dia) | Última junta válida. Distingue atraque real (ATB), previsto (ETB) y llegada anunciada (ETA). Omite horarios ambiguos como AM y PM sin hora. |
+| [ENAPU](https://www.enapu.com.pe/consultaenlinea/Home) | Naves anunciadas y programadas en el terminal de Ilo. |
+
+Para una misma nave se da prioridad al terminal cuando hay una única coincidencia de puerto, terminal, nombre y horarios próximos. Los datos nacionales completan los campos que faltan. Los registros dudosos quedan separados. Los anuncios sin hora de zarpe se retiran al terminar el día de su último horario conocido. Verificar los cierres con el terminal y la apertura del puerto en [DICAPI](https://www.dicapi.mil.pe/estado-de-puertos).
+
+El flujo independiente de Perú está programado a las 05:20, 11:20, 17:20 y 23:20 de Lima. La hora efectiva depende de GitHub Actions. Solo actualiza `data/peru.json` y comprueba la copia pública. El panel vuelve a consultar los datos cada diez minutos mientras la pestaña está visible. Ante fallos individuales se conserva la hora original de la última captura válida y se advierte sobre la cobertura. Si todas las fuentes fallan se conserva el archivo anterior. El panel excluye lecturas de 26 horas o más y juntas de Salaverry que superan el período de vigencia de dos días calendario.
+
+Las pruebas de lectura se ejecutan con `node --test tests/peru.test.mjs`. La captura usa Node.js 22, Chrome, Playwright Core, Python 3 para los informes XLSX y pdftotext para la junta de Salaverry. No requiere credenciales de los terminales ni publica los documentos de origen.
+
+## Vigilancia automática de Chile (alertas)
 
 El workflow **Vigilancia de salud** (`scripts/salud.mjs`) corre cada hora y apenas termina cualquier captura. Revisa:
 
