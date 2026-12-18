@@ -24,21 +24,45 @@ jobs:
           const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
           async function revisar(id,url){
             const p=await b.newPage({timezoneId:'America/Santiago',locale:'es-CL',acceptDownloads:false});
-            p.setDefaultTimeout(24000);
+            p.setDefaultTimeout(30000);
             try{
-              const resp=await p.goto(url,{waitUntil:'domcontentloaded'});
-              console.log(id,resp.status());
-              if(!resp.ok())return;
-              if(id==='EPV')await p.getByText('Naves en Puerto',{exact:true}).first().click({timeout:8000}).catch(()=>{});
-              await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
-              const vista=(await p.locator('body').innerText()).replace(/\s+/g,' ');
-              console.log(id, 'Encabezado', vista.slice(0, id==='SITPORT'?1800:340));
-              console.log(id,'Filas',await p.locator('table').evaluateAll(ts=>ts.map(t=>[t.rows.length, t.rows[0]?.textContent.trim().replace(/\s+/g,' ').slice(0,125)]).slice(0,8)));
-              if(id==='SITPORT'||id==='Silogport')console.log(id,'Opciones', await p.locator('input,select,button,a').evaluateAll(els=>els.filter(e=>e.getClientRects().length).slice(0,26).map(e=>[e.localName,e.placeholder||e.title||e.innerText.trim().slice(0,55)])));
-              if(id==='Marinter')console.log(id,'páginas',p.frames().map(f=>f.url().split('?')[0]).slice(0,4));
-            }catch(e){console.log(id,e.message.slice(0,155))}finally{await p.close()}
+              const r=await p.goto(url,{waitUntil:'domcontentloaded'});
+              console.log(id,'HTTP',r.status()); if(!r.ok())return;
+              if(id==='Marinter'){console.log(id,p.frames().map(f=>f.url().split('?')[0]).slice(0,4));return}
+              if(id==='Puerto'){
+                await p.locator('table').filter({hasText:/Fecha Asignaci/i}).locator('tbody tr').first().waitFor({state:'attached',timeout:67000}).catch(()=>{});
+                console.log(id,'Tablas públicas tras espera',await p.locator('table').evaluateAll(ts=>ts.map(t=>[t.rows.length,t.rows[0]?.textContent.trim().slice(0,60)])));
+                console.log(id,'Terminales', (await p.locator('body').innerText()).replace(/\s+/g,' ').slice(195,640));return
+              }
+              if(id==='TPS'){
+                await p.locator('table tbody tr').first().waitFor();
+                const cerrar=p.getByRole('button',{name:'Close',exact:true});
+                if(await cerrar.isVisible())await cerrar.click();
+                for(const tab of ['Visaciones y entrega DRT','Planificación Aforos','Entrega de contenedores física']){
+                  await p.getByRole('button',{name:tab}).click({timeout:6000});
+                  await p.waitForLoadState('networkidle',{timeout:5500}).catch(()=>{});
+                  console.log(id,tab,await p.locator('table:visible').evaluateAll(ts=>ts.map(t=>[t.rows.length,Array.from(t.rows[0].cells,c=>c.innerText).join(' ').slice(0,140)]).slice(0,4)));
+                }return;
+              }
+              await p.waitForLoadState('networkidle',{timeout:8000}).catch(()=>{});
+              if(id==='Lineas'){
+                const t=p.locator('table').filter({hasText:/Arrival/i}).first();
+                console.log('Tabla',await t.evaluate(el=>[el.rows.length,Array.from(el.rows).filter(x=>/Terminal Pac[ií]fico Sur/i.test(x.innerText)).slice(0,4).map(r=>[r.querySelector('img')?.alt,Array.from(r.cells,c=>c.innerText)])]));
+                console.log('Datos horario', (await p.locator('body').innerText()).split('\n').filter(l=>/local time|utc|time zone|terminal pacifico sur|reported in/i.test(l)).slice(0,10));return;
+              }
+              if(id==='MSC'){
+                const lines=(await p.locator('body').innerText()).split('\n').map(s=>s.trim()).filter(Boolean);
+                console.log('MSC',lines.filter((s,i)=>/Valparaiso, Chile/i.test(s)).length,lines.map((s,i)=>/Valparaiso, Chile/i.test(s)?lines.slice(i-2,i+8):null).filter(Boolean).slice(0,6));
+                console.log('MSC formato',await p.locator('table').evaluateAll(ts=>[ts.length,ts.slice(0,3).map(t=>[t.rows.length,t.rows[0]?.innerText.slice(0,75)])]));return
+              }
+              if(id==='Camport') console.log(id,(await p.locator('body').innerText()).split('\n').filter(l=>/Fecha:|TPS/.test(l)).map(l=>l.slice(0,240)).slice(0,4));
+              if(id==='SVIP') console.log(id, (await p.locator('body').innerText()).slice(0,350));
+            }catch(e){console.log(id,e.message.slice(0,175))}finally{await p.close()}
           }
-          await Promise.all([revisar('SITPORT','https://sitport.directemar.cl/#/informacion'),revisar('EPV','https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html'),revisar('EconDB','https://www.econdb.com/maritime/ports/CL%20VAP/Valparaiso/')]);
-          await Promise.all([revisar('Marinter','https://www.marinter.cl/spanish/puerto1.html'),revisar('Silogport','https://app.silogport.cl/')]);
+          await Promise.all([revisar('Puerto','https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html'),
+          revisar('TPS','https://www.tps.cl/planificacion-de-faenas'),
+          revisar('Lineas','https://www.linestracking.com/ports/CLVAP?window=future'),
+          revisar('MSC','https://deadline.mscchile.cl/Stacking_esp.html'),
+          revisar('Camport','https://camport.cl/puertos'),revisar('SVIP','https://svip.directemar.cl/'),revisar('Marinter','https://www.marinter.cl/spanish/puerto1.html')]);
           await b.close();
           JS
