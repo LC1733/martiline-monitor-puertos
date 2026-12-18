@@ -1,6 +1,6 @@
 {
   "tpv": {
-    "generado": "2026-12-18T12:21:00-03:00",
+    "generado": "2026-12-18T12:59:00-03:00",
     "publicacion": "2026-12-18T11:35:00-03:00",
     "desde": "2026-12-18T00:00:00-03:00",
     "hasta": "2026-12-27T23:59:00-03:00",
@@ -50,7 +50,7 @@
     ]
   },
   "tps": {
-    "generado": "2026-12-18T12:21:00-03:00",
+    "generado": "2026-12-18T12:59:00-03:00",
     "registros": [
       {
         "tipo": "Reefer",
@@ -107,6 +107,88 @@
         "rotacion": "26-0372",
         "inicio": null,
         "fin": "2026-12-24T10:00:00-03:00"
+      }
+    ],
+    "viajes": [
+      {
+        "nave": "HUMBOLDT EXPRESS",
+        "viaje": "2641W",
+        "rotacion": "26-0371"
+      },
+      {
+        "nave": "MAERSK BATUR",
+        "viaje": "651N",
+        "rotacion": "26-0417"
+      },
+      {
+        "nave": "MSC DOMITILLE",
+        "viaje": "NX651R",
+        "rotacion": "26-0428"
+      },
+      {
+        "nave": "ONE SINCERITY",
+        "viaje": "2643W",
+        "rotacion": "26-0372"
+      },
+      {
+        "nave": "BALTIC LORD",
+        "viaje": "EC030",
+        "rotacion": "26-0432"
+      }
+    ]
+  },
+  "msc": {
+    "generado": "2026-12-18T12:59:00-03:00",
+    "modificado": "2026-12-18T14:32:17.000Z",
+    "registros": [
+      {
+        "nave": "HUMBOLDT EXPRESS",
+        "viaje": "2641W",
+        "rotacion": "26-0371",
+        "etb": "2026-12-16",
+        "etd": "2026-12-18"
+      },
+      {
+        "nave": "MSC DOMITILLE",
+        "viaje": "NX651R",
+        "rotacion": "26-0428",
+        "etb": "2026-12-20",
+        "etd": "2026-12-21"
+      }
+    ]
+  },
+  "cruceros": {
+    "generado": "2026-12-18T12:59:00-03:00",
+    "registros": [
+      {
+        "nave": "Majestic Princess",
+        "etb": "2026-12-22T05:00:00-03:00",
+        "etd": "2026-12-22T18:00:00-03:00"
+      }
+    ]
+  },
+  "sitios": {
+    "generado": "2026-12-18T12:59:00-03:00",
+    "registros": []
+  },
+  "yang": {
+    "generado": "2026-12-18T12:59:00-03:00",
+    "registros": [
+      {
+        "nave": "EVER FEAT",
+        "eta": "2026-12-26T15:00:00-03:00",
+        "etb": "2026-12-26T17:00:00-03:00",
+        "etd": "2026-12-28T16:00:00-03:00",
+        "atracada": false,
+        "codigo": "EVFE"
+      },
+      {
+        "nave": "EVER LOADING",
+        "eta": "2026-12-28T06:00:00-03:00",
+        "etb": "2026-12-28T08:00:00-03:00",
+        "etd": "2026-12-30T07:00:00-03:00",
+        "atracada": false,
+        "codigo": "LODG"
       }
     ]
   }
