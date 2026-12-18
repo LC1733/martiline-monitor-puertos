@@ -17,7 +17,7 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Verificar el archivo público de movimientos de VUCE
+      - name: Comprobar el formato público de exportación de arribo y zarpe
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
@@ -57,11 +57,16 @@ jobs:
              if(tipo==='ETD')await p.locator('button').filter({hasText:/ZARPE/i}).first().click({timeout:4000});
              await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
              await t.locator('tr').nth(10).waitFor({state:'attached',timeout:16500}).catch(()=>{});
-             console.log('Datos',tipo,JSON.stringify(await tabla()),(await read(p)).match(/\\d+ al \\d+ de \\d+ resultados/)?.[0]);
+             console.log('paginador',await p.getByText('chevron_right',{exact:true}).first().evaluate(e=>[e.parentElement.localName,e.parentElement.className,e.parentElement.parentElement.className,e.parentElement.parentElement.parentElement.innerText.slice(-155)]));console.log('Datos',tipo,JSON.stringify(await tabla()),(await read(p)).match(/\\d+ al \\d+ de \\d+ resultados/)?.[0]);
              const button=p.locator('button').filter({hasText:/Exportar/}).first();
              if(await button.isEnabled()){
-              const espera=p.waitForEvent('download',{timeout:24000}).catch(()=>null);
-              await button.click({timeout:4000});
+              await button.click({timeout:4500});
+              const dialog=p.getByRole('dialog').last();
+              const xls=dialog.getByText('XLS',{exact:true}).first();
+              await xls.click({timeout:5500});
+              console.log('formato elegido',(await dialog.innerText()).slice(-155));
+              const espera=p.waitForEvent('download',{timeout:30000}).catch(()=>null);
+              await dialog.locator('button').filter({hasText:/Descargar/i}).first().click({timeout:5300});
               const descarga=await espera;
               if(descarga){
                 const f=await descarga.path();const fs=await import('node:fs');const buf=fs.readFileSync(f);
