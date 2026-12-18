@@ -32,6 +32,10 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 .brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.01em;margin:0;text-transform:uppercase;line-height:1}
 .brand h1 span{color:var(--accent)}
+.paises{display:inline-flex;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;gap:2px}
+.paises a{color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;padding:5px 15px;border-radius:6px}
+.paises a[aria-current]{color:var(--surface);background:var(--ink)}
+.paises a:hover{text-decoration:underline;text-underline-offset:3px}
 .stamp{font-size:12px;color:var(--muted)}
 .epv-alerta{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:var(--r);padding:14px 16px}
 .epv-alerta a{color:inherit;text-underline-offset:3px}
@@ -182,6 +186,7 @@ section{scroll-margin-top:200px}
   <div class="wrap">
     <div class="brand">
       <h1>Martiline <span>Monitor Puertos</span></h1>
+      <nav class="paises" aria-label="País"><a href="./" aria-current="page">Chile</a><a href="peru.html" lang="es-PE">Perú</a></nav>
       <div class="stamp" id="stamp">Cargando datos…</div>
     </div>
     <label class="search" for="q">

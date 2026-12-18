@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Arribos, atraques, muelles, zarpes y cierres de carga de los puertos de Perú en hora local.">
+<title>Perú · Martiline Monitor Puertos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#edf1f4;--paper:#fff;--soft:#f4f7fa;--ink:#0e2134;--muted:#53667a;--line:#d7e0e8;--accent:#ca4b13;--teal:#106a61;--sea:#287369;--link:#185d93;--tealbg:#def2ec;--bluebg:#e4effc;--warm:#fff0df;--gold:#804800;--navy:#102a40;--sans:'IBM Plex Sans',system-ui,sans-serif;--display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0a131d;--paper:#111f2e;--soft:#192b3c;--ink:#eef4fa;--muted:#9eb3c7;--line:#2c4055;--accent:#ff8f52;--teal:#6fd6bd;--link:#8cc8ff;--tealbg:#173e3b;--bluebg:#1a3652;--warm:#3b2c21;--gold:#f3c378;--navy:#142d44;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit}button,select,summary{cursor:pointer}a{color:var(--link);text-underline-offset:3px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1250px;margin:auto;padding-inline:clamp(14px,3vw,32px)}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding-block:15px}
+h1{font:700 26px/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+h1 span{color:var(--accent)}
+nav{display:inline-flex;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:9px;gap:2px}
+nav a{color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;padding:5px 15px;border-radius:6px}
+nav a[aria-current]{color:var(--paper);background:var(--ink)}
+nav a:hover{text-decoration:underline}
+#hora{font-size:12px;color:var(--muted)}
+main{padding-block:20px 42px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+h2{font:600 30px/1.18 var(--display)}
+.intro p,.foot,.nota{font-size:13px;color:var(--muted);margin-top:4px}
+.ext{color:var(--link);font-size:13px;font-weight:600}
+#puertos{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+button,select,input{border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:9px 12px;min-width:0}
+button:hover,select:hover{border-color:var(--muted)}
+#puertos button{font-weight:500;border-radius:22px;font-size:13px;padding:7px 13px}
+#puertos button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#puertos span{font-size:12px;margin-left:7px;opacity:.84}
+#resumen{display:grid;grid-template-columns:repeat(4,1fr);border-radius:12px;overflow:hidden;background:var(--navy);color:white;padding:16px 0;margin-block:15px}
+#resumen div{padding:2px 21px;border-right:1px solid #ffffff35;display:flex;flex-direction:column;gap:4px}
+#resumen div:last-child{border:0}
+#resumen b{font:600 34px/1 var(--display)}
+#resumen div:nth-child(2) b{color:#89e0ce}#resumen div:nth-child(3) b{color:#ffb486}
+#resumen small{color:#d0e1eb;font-size:13px}
+.panel{background:var(--paper);border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.filtros{display:grid;grid-template-columns:1.6fr 1fr 1fr auto;align-items:end;gap:10px;padding:14px}
+label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:12px;font-weight:600}
+input,select{font-size:14px;font-weight:400;width:100%;color:var(--ink);height:42px}
+#limpiar{font-size:13px;background:var(--soft);height:42px;font-weight:600}
+table{table-layout:fixed;width:100%;text-align:left;border-collapse:collapse}
+th,td{border-top:1px solid var(--line);padding:12px 9px;vertical-align:middle;overflow-wrap:anywhere}
+th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--soft);font-weight:600}
+td{font-size:13px}
+th:first-child,td:first-child{padding-left:16px}
+th:nth-child(1){width:21%}th:nth-child(2){width:18%}th:nth-child(3){width:16%}th:nth-child(4),th:nth-child(5),th:nth-child(6){width:11%}th:nth-child(7){width:12%}
+tbody tr:hover{background:var(--soft)}
+td strong{font-size:14px;line-height:1.25}
+td small{display:block;color:var(--muted);margin-top:3px;font-size:12px}
+td time{font-weight:600;font-size:14px;white-space:nowrap}
+td time span{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.tag{display:inline-block;padding:3px 9px;background:var(--soft);border-radius:5px;color:var(--muted);font-size:12px;font-weight:600}
+.tag.act{background:var(--tealbg);color:var(--teal)}.tag.est{background:var(--bluebg);color:var(--link)}.tag.aviso{background:var(--warm);color:var(--gold)}
+.aviso-panel{background:var(--warm);color:var(--gold);padding:11px 14px;font-size:13px;border-radius:8px;margin-block:10px}
+#pieTabla{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+#pieTabla button{padding:6px 12px;font-weight:600}
+#vacio{padding:30px;text-align:center;color:var(--muted)}
+details{margin:18px 0}
+summary{font-weight:600;font-size:15px}
+.cierre{margin:5px 0 0}.cierre summary{font-size:12px;color:var(--link)}
+#fuentes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;padding-top:10px}
+#fuentes div{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px;display:grid;gap:5px;font-size:12px;color:var(--muted)}
+#fuentes a{font-size:14px;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:900px){
+.filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.buscar{grid-column:1/-1}
+#resumen div{padding-inline:12px}
+#resumen small{font-size:12px}
+table,tbody{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 6px;padding:15px;border-top:1px solid var(--line)}
+td,td:first-child{padding:0;border:0}td:first-child{grid-column:1/3}td:nth-child(2){grid-column:1/4;grid-row:2}
+td:nth-child(2) small{display:inline;margin-left:8px}
+td:nth-child(3){text-align:right}
+td:nth-child(4),td:nth-child(5),td:nth-child(6){border-top:1px solid var(--line);padding-top:8px}
+td:nth-child(n+4)::before{content:attr(data-label);display:block;color:var(--muted);font-size:11px;font-weight:600;margin-bottom:3px;text-transform:uppercase}
+td:nth-child(7){grid-column:1/4;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+td:nth-child(7) small{margin:0}
+td time{font-size:14px}td time span{display:inline;margin-left:4px}
+}
+@media(max-width:660px){
+  #hora{order:3;width:100%}.top{gap:8px}h1{font-size:23px}
+  #resumen{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px}
+  #resumen div:nth-child(even){border:0}
+  #resumen b{font-size:28px}#resumen div{gap:1px}
+  .filtros{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px}
+  #limpiar{grid-column:1/-1;height:36px;padding:6px}
+  #puertos button{font-size:12px;padding:6px 9px}
+  #puertos{gap:5px}nav a{padding-inline:11px}
+  .intro{gap:4px}main{padding-top:14px}
+  #pieTabla{font-size:12px}
+  td time span{display:block;margin:0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <h1>Martiline <span>Monitor Puertos</span></h1>
+  <nav aria-label="País"><a href="./">Chile</a><a href="peru.html" aria-current="page">Perú</a></nav>
+  <div id="hora">Hora de Perú · UTC−5</div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><h2>Escalas en Perú</h2><p id="actualizacion" role="status">Consultando la última programación…</p></div>
+    <a class="ext" href="https://www.dicapi.mil.pe/estado-de-puertos" rel="noopener noreferrer" target="_blank">Aperturas y cierres oficiales · DICAPI ↗</a>
+  </div>
+  <div id="puertos" role="group" aria-label="Puertos"></div>
+  <div id="aviso" class="aviso-panel" role="status" hidden></div>
+  <div id="resumen" aria-label="Resumen de la selección"></div>
+  <section class="panel" aria-label="Programación de naves">
+    <div class="filtros">
+      <label class="buscar">Buscar<input type="search" id="buscar" placeholder="Nave, terminal, viaje, muelle o DUE" autocomplete="off"></label>
+      <label>Mostrar<select id="tipo"><option value="todas">Todas las escalas</option><option value="atraque">Con atraque</option><option value="sitio">Con muelle</option><option value="zarpe">Con zarpe</option><option value="corte">Con cierre de carga</option></select></label>
+      <label>Período<select id="periodo"><option value="7">Próximos 7 días</option><option value="hoy">Hoy en Perú</option><option value="2">Próximas 48 h</option><option value="30">Ver todo</option></select></label>
+      <button id="limpiar" type="button">Restablecer</button>
+    </div>
+    <table id="tabla" hidden aria-label="Escalas en hora local de Perú">
+      <thead><tr><th scope="col">Nave y viaje</th><th scope="col">Puerto y terminal</th><th scope="col">Estado</th><th scope="col">Arribo</th><th scope="col">Atraque</th><th scope="col">Zarpe</th><th scope="col">Fuente</th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table>
+    <p id="vacio" hidden></p>
+    <div id="pieTabla" hidden><span id="cuenta" aria-live="polite"></span><button id="mas" hidden>Ver más</button></div>
+  </section>
+  <p class="nota">Los horarios son estimados salvo indicación expresa. Un guion indica un dato sin publicar. El amarradero solo aparece cuando la fuente lo identifica.</p>
+  <details open><summary>Fuentes y última consulta</summary><div id="fuentes"></div></details>
+  <p class="foot">La cobertura depende de las fuentes disponibles. Una escala puede modificarse durante el día. Confirma los cierres de carga con el terminal antes de coordinar el despacho. <a href="https://github.com/LC1733/martiline-monitor-puertos/actions/workflows/peru.yml" target="_blank" rel="noopener noreferrer">Revisar actualizaciones ↗</a></p>
+</main>
+<script>
+'use strict';
+const fuentes={
+  vuce:['VUCE','https://landing.vuce.gob.pe/cp2-public/ext-due/','Arribos y zarpes nacionales'],
+  dp:['DP World','https://naves.dpworldcallao.com.pe/programacion/','Callao · Muelle Sur y cierres de carga'],
+  par:['Paracas','https://www.pdparacas.com.pe/programacion-de-naves/','Pisco · General San Martín'],
+  sal:['STI','https://www.sti.com.pe/junta-del-dia','Salaverry · Junta de puerto'],
+  ilo:['ENAPU','https://www.enapu.com.pe/consultaenlinea/Home','Ilo · Anunciadas y programadas']
+};
+const $=id=>document.getElementById(id);
+const normal=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H=3600000,DIA=24*H, hoy=ms=>new Date(ms-5*H).toISOString().slice(0,10);
+const fecha=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const hora=s=>fecha(s)+' '+s.slice(11,16);
+const tiempo=s=>s?'<time datetime="'+esc(s)+'">'+esc(s.slice(11,16))+'<span>'+esc(fecha(s))+'</span></time>':'—';
+const enlace=k=>'<a href="'+fuentes[k][1]+'" target="_blank" rel="noopener noreferrer">'+fuentes[k][0]+' ↗</a>';
+const principales=['Callao','Chancay','Paita','Pisco','Matarani','Ilo','Salaverry'];
+let puerto='',limite=25,datos=null;
+const referencia=n=>n.etb||n.eta||n.etd;
+function vigente(s,ahora){
+  const edad=ahora-Date.parse(s?.generado);
+  if(!Array.isArray(s?.registros)||!(edad>=-900000 && edad<26*H))return false;
+  if(s.publicacion && ahora-Date.parse(s.publicacion+'T00:00:00-05:00')>=48*H)return false;
+  return true;
+}
+function escalas(data,ahora){
+  const registros=[];
+  for(const k of Object.keys(fuentes)){
+    const serie=data?.fuentes?.[k];
+    if(!vigente(serie,ahora))continue;
+    for(const r of serie.registros){
+      if(!referencia(r) || (r.etd ? Date.parse(r.etd)<=ahora : referencia(r).slice(0,10)<hoy(ahora)))continue;
+      registros.push({...r,origen:k,consulta:serie.generado});
+    }
+  }
+  // Cruzar solo coincidencias unívocas, cercanas y del mismo terminal.
+  const independientes=registros.filter(n=>n.origen!=='vuce');
+  const nacionales=registros.filter(n=>n.origen==='vuce');
+  const terminal={dp:/dp world/,par:/paracas|san martin|tpgsm/,sal:/salaverry|^sti\b/,ilo:/enapu/};
+  function coincide(t,v){
+    if(t.puerto!==v.puerto||normal(t.nave)!==normal(v.nave)||!terminal[t.origen]?.test(normal(v.terminal)))return false;
+    const comunes=['etd','eta','etb'].filter(k=>t[k]&&v[k]);
+    if(!comunes.length)return false;
+    return comunes.every(k=>Math.abs(Date.parse(t[k])-Date.parse(v[k]))<=24*H);
+  }
+  const usados=new Set();
+  for(const t of independientes){
+    const posibles=nacionales.filter(v=>coincide(t,v));
+    if(posibles.length!==1)continue;
+    const v=posibles[0];
+    if(independientes.filter(n=>coincide(n,v)).length!==1)continue;
+    const eta=t.eta||v.eta,etb=t.etb||v.etb,etd=t.etd||v.etd;
+    if((eta&&etd&&eta>=etd)||(etb&&etd&&etb>=etd))continue;
+    Object.assign(t,{due:v.due,eta,etb,etd,cruce:v.consulta});
+    usados.add(v);
+  }
+  return [...independientes,...nacionales.filter(n=>!usados.has(n))];
+}
+function estado(n,ahora){
+  if(n.atb) return ['Atraque real','act'];
+  if(n.faena) return ['En faena','act'];
+  if(n.enPuerto) return ['En puerto','act'];
+  if(n.etb && Date.parse(n.etb)>ahora) return ['Atraque previsto','est'];
+  if(n.etb) return ['Atraque estimado','est'];
+  if(n.etd && !n.eta) return ['Zarpe previsto','est'];
+  if(n.eta && Date.parse(n.eta)<ahora && !n.etd) return ['Arribo sin confirmar','aviso'];
+  return ['Anunciada',''];
+}
+function fila(n,ahora){
+  const [estadoTexto,color]=estado(n,ahora);
+  const notas=[];
+  if(n.viaje)notas.push('Viaje '+esc(n.viaje));
+  if(n.due)notas.push(esc(n.due));
+  if(n.linea)notas.push(esc(n.linea));
+  const cierres=[['Seca',n.seca],['Reefer',n.reefer]].filter(([,t])=>t)
+    .map(([tipo,t])=>'<small>'+tipo+' · '+esc(hora(t))+(Date.parse(t)<=ahora?' (cerrado)':'')+'</small>').join('');
+  return '<tr><td><strong>'+esc(n.nave)+'</strong><small>'+notas.join(' · ')+'</small>'+
+    (cierres?'<details class="cierre"><summary>Cierres de carga</summary>'+cierres+'</details>':'')+'</td>'+
+    '<td><strong>'+esc(n.puerto)+'</strong><small>'+esc(n.terminal)+(n.sitio?' · Muelle '+esc(n.sitio):'')+'</small></td>'+
+    '<td><span class="tag '+color+'">'+estadoTexto+'</span></td>'+
+    '<td data-label="Arribo">'+tiempo(n.eta)+'</td><td data-label="Atraque">'+tiempo(n.etb)+'</td><td data-label="Zarpe">'+tiempo(n.etd)+'</td>'+
+    '<td data-label="Fuente">'+enlace(n.origen)+'<small>'+esc(hora(n.consulta))+'</small>'+
+    (n.cruce?'<small>'+enlace('vuce')+' · '+esc(hora(n.cruce))+'</small>':'')+'</td></tr>';
+}
+function render(){
+  const ahora=Date.now(),q=normal($('buscar').value),tipo=$('tipo').value,periodo=$('periodo').value;
+  const activos=escalas(datos,ahora),f=datos?.fuentes||{};
+  const claves=Object.keys(fuentes),aptas=claves.filter(k=>vigente(f[k],ahora)&&!f[k].respaldo&&!f[k].parcial);
+  const grupo=[...new Set([...principales,...activos.map(n=>n.puerto)])];
+  if(puerto&&!grupo.includes(puerto))grupo.push(puerto);
+  $('hora').textContent='Hora de Perú · '+new Date(ahora).toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour12:false,hour:'2-digit',minute:'2-digit'})+' · UTC−5';
+  $('actualizacion').textContent=datos?.generado?'Última revisión '+hora(datos.generado)+' · '+aptas.length+' de '+claves.length+' fuentes actualizadas':'Sin captura disponible';
+  const busqueda=activos.filter(n=>{
+    if(tipo==='atraque'&&!n.etb||tipo==='sitio'&&!n.sitio||tipo==='zarpe'&&!n.etd||tipo==='corte'&&!(n.seca||n.reefer))return false;
+    const inicio=Date.parse(referencia(n));
+    if(periodo==='hoy'?referencia(n).slice(0,10)>hoy(ahora):inicio>ahora+Number(periodo)*DIA)return false;
+    return !q||normal([n.nave,n.puerto,n.terminal,n.sitio?'muelle '+n.sitio:'',n.viaje,n.entrada,n.linea,n.due,n.servicio,n.tipo,n.operacion].join(' ')).includes(q);
+  });
+  const rango=['',...grupo.filter(p=>principales.includes(p)||p===puerto||activos.some(n=>n.puerto===p))];
+  const botones=rango.map(p=>{
+    const c=busqueda.filter(n=>!p||n.puerto===p).length;
+    return '<button type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===puerto)+'">'+esc(p||'Todos')+'<span>'+c+'</span></button>';
+  }).join('');
+  if($('puertos').innerHTML!==botones)$('puertos').innerHTML=botones;
+  const seleccion=busqueda.filter(n=>!puerto||puerto===n.puerto);
+  const despues=(t,h)=>Date.parse(t)>ahora && Date.parse(t)<=ahora+h*H;
+  const metricas=[['Escalas visibles',seleccion.length],['Con hora de atraque',seleccion.filter(n=>n.etb).length],['Arribos en 48 h',seleccion.filter(n=>despues(n.eta,48)).length],['Zarpes en 24 h',seleccion.filter(n=>despues(n.etd,24)).length]];
+  $('resumen').innerHTML=metricas.map(([t,n])=>'<div><small>'+t+'</small><b>'+n+'</b></div>').join('');
+  const pendientes=claves.filter(k=>!aptas.includes(k));
+  $('aviso').hidden=!pendientes.length;
+  $('aviso').textContent=aptas.length?'Cobertura parcial. '+pendientes.map(k=>fuentes[k][0]+' · '+(f[k]?.parcial||'sin nueva lectura')).join(' · ')+'. Revisa la hora de cada fuente.':'No hay una actualización completa disponible. Consulta las fuentes al pie del panel.';
+  const orden=n=>[n.etb,n.eta,n.etd].map(Date.parse).filter(v=>v>ahora).sort((a,b)=>a-b)[0]||Date.parse(referencia(n));
+  seleccion.sort((a,b)=>orden(a)-orden(b)||a.nave.localeCompare(b.nave));
+  $('tabla').hidden=$('pieTabla').hidden=seleccion.length===0;
+  $('vacio').hidden=seleccion.length>0;
+  $('vacio').textContent=activos.length?'Sin escalas verificadas para esta selección. Prueba otro período o revisa las fuentes.':'No se pudieron verificar escalas vigentes. Revisa las fuentes al pie del panel.';
+  $('filas').innerHTML=seleccion.slice(0,limite).map(n=>fila(n,ahora)).join('');
+  $('cuenta').textContent=Math.min(limite,seleccion.length)+' de '+seleccion.length+' escalas';
+  $('mas').hidden=seleccion.length<=limite;
+  $('fuentes').innerHTML=claves.map(k=>{
+    const s=f[k],ok=vigente(s,ahora);
+    const estado=!ok?'Sin lectura vigente':(s.respaldo?'Última lectura válida':'Consulta')+' · '+hora(s.generado);
+    return '<div>'+enlace(k)+'<span>'+esc(fuentes[k][2])+'</span><span>'+esc(estado)+(ok&&s.publicacion?' · Edición '+esc(fecha(s.publicacion)):'')+'</span></div>';
+  }).join('');
+}
+function filtrar(){limite=25;render();}
+function fijarPuerto(p){
+  puerto=p;
+  try{history.replaceState(null,'',p?'#'+encodeURIComponent(normal(p).replaceAll(' ','-')):location.pathname);}catch{}
+  filtrar();
+}
+$('puertos').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b)fijarPuerto(b.dataset.p);
+});
+$('buscar').addEventListener('input',filtrar);
+for(const k of ['tipo','periodo'])$(k).addEventListener('change',filtrar);
+$('limpiar').addEventListener('click',()=>{
+  $('buscar').value='';$('tipo').value='todas';$('periodo').value='7';fijarPuerto('');
+});
+$('mas').addEventListener('click',()=>{limite+=25;render();});
+async function actualizar(){
+  const rutas=['data/peru.json'];
+  if(location.hostname.endsWith('.github.io'))rutas.unshift('https://raw.githubusercontent.com/LC1733/martiline-monitor-puertos/main/data/peru.json');
+  for(const url of rutas) {
+    try{
+      const r=await fetch(url+'?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(13000)});
+      if(!r.ok)continue;
+      const d=await r.json();
+      if(!d.fuentes||!Number.isFinite(Date.parse(d.generado)))continue;
+      if(datos && Date.parse(datos.generado)>Date.parse(d.generado))continue;
+      if(!datos&&location.hash.length>1){
+        const todos=[...principales,...escalas(d,Date.now()).map(n=>n.puerto)];
+        puerto=todos.find(n=>normal(n).replaceAll(' ','-')===location.hash.slice(1))||'';
+      }
+      datos=d;break;
+    } catch{}
+  }
+  render();
+}
+actualizar();
+setInterval(()=>{if(!document.hidden)render();},60000);
+setInterval(()=>{if(!document.hidden)actualizar();},600000);
+</script>
+</body>
+</html>

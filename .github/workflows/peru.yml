@@ -35,3 +35,61 @@ jobs:
             console.log('Muestra',k,JSON.stringify(s.registros.slice(0,2)).slice(0,650));
           }
           JS
+      - name: Comprobar filtros, horarios y navegación de ambos países
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
+          const d=JSON.parse(fs.readFileSync('data/peru.json'));
+          for (const width of [1366,390,320]){
+            const p=await b.newPage({timezoneId:'America/Santiago',viewport:{width,height:900}});
+            const errores=[];p.on('pageerror',e=>errores.push(e.message));
+            p.setDefaultTimeout(7000);
+            await p.clock.setFixedTime(new Date(d.generado));
+            await p.route('**/*',route=>{
+              const u=new URL(route.request().url());
+              if(u.hostname!=='localhost')return route.abort();
+              const path=u.pathname==='/'?'index.html':u.pathname.slice(1);
+              return fs.existsSync(path)?route.fulfill({path}):route.fulfill({status:404});
+            });
+            const el=s=>p.locator(s);
+            await p.goto('http://localhost/#valparaiso');
+            await el('#escalas-tps').waitFor();
+            await el('nav a').filter({hasText:'Perú'}).click();
+            await el('#filas tr').first().waitFor();
+            const total=await el('#cuenta').innerText();
+            console.log('Panel',width,total,await el('#puertos').innerText(),errores);
+            const ancho=()=>p.evaluate(()=>document.documentElement.scrollWidth);
+            assert(await ancho()<=width);
+            assert((await el('#hora').innerText()).includes('Perú'));
+            const nave=await el('#filas strong').first().innerText();
+            await el('#buscar').fill(nave);
+            assert(await el('#filas tr').count()>0);
+            await el('#buscar').fill('SIN_RESULTADO_ABC');
+            assert(await el('#vacio').isVisible());
+            await el('#limpiar').click();
+            for(const puerto of ['Callao','Chancay','Paita','Pisco','Matarani','Ilo','Salaverry']){
+              await el('[data-p="'+puerto+'"]').click();
+              const visibles=await el('#filas td:nth-child(2) strong').allInnerTexts();
+              assert(visibles.every(t=>t===puerto));
+              assert(await ancho()<=width);
+            }
+            await el('#limpiar').click();
+            await el('#tipo').selectOption('atraque');
+            assert((await el('#filas td:nth-child(5)').allInnerTexts()).every(v=>v!=='—'));
+            await el('#periodo').selectOption('30');
+            await el('#limpiar').click();
+            if(await el('#mas').isVisible()){await el('#mas').click();assert(await el('#filas tr').count()>25);}
+            await p.clock.setFixedTime(new Date(Date.parse(d.generado)+28*3600000));
+            await el('#limpiar').click();
+            assert.equal(await el('#filas tr').count(),0);
+            await el('nav a').filter({hasText:'Chile'}).click();
+            await el('#p-vap').click();
+            await el('#respaldo').waitFor();
+            assert.deepEqual(errores,[]);
+            await p.close();
+          }
+          await b.close();
+          JS

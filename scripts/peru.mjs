@@ -296,13 +296,18 @@ async function elegirDia(p,campo,iso,base) {
 // Las tablas auxiliares para móviles repiten los datos. Leer solo las filas de
 // la tabla principal y cotejar la cantidad final con el total de la interfaz.
 async function paginaVUCE(p,tipo,primera,tamano=25) {
-  await p.waitForFunction(({tipo,primera,tamano})=>{
+  try { await p.waitForFunction(({tipo,primera,tamano})=>{
     const t=document.querySelector('table');
     const c=document.body.innerText.match(/(\d+) al (\d+) de (\d+) resultados/i);
     if(!c||Number(c[1])!==primera||Number(c[2])!==Math.min(primera+tamano-1,Number(c[3]))||Number(c[3])<1)return false;
     return t?.rows[0]?.cells[2]?.innerText.trim()===tipo && t.rows.length===Number(c[2])-primera+2 &&
       t.rows[1]?.cells[0]?.innerText.includes('-20');
-  },{tipo,primera,tamano},{timeout:32000});
+  },{tipo,primera,tamano},{timeout:32000}); }
+  catch {
+    const vista=await p.locator('table').first().evaluate(t=>[t.rows[0]?.cells[2]?.innerText,t.rows.length-1]);
+    const cantidad=(await p.locator('body').innerText()).match(/(\d+) al (\d+) de (\d+) resultados/i)?.[0];
+    throw Error('Se esperaba '+tipo+' desde el registro '+primera+' en grupos de '+tamano+'. Lectura '+vista.join(' ')+' · '+(cantidad||'sin total'));
+  }
   const r=await filas(p.locator('table').first());
   const m=(await p.locator('body').innerText()).match(/(\d+) al (\d+) de (\d+) resultados/i);
   return {filas:r.slice(1),cab:r[0],total:Number(m[3])};
@@ -311,6 +316,7 @@ async function movimientos(p,tipo) {
   const tam=p.locator('select').filter({hasText:'100'}).first();
   const cantidad=Number(await tam.inputValue());
   let pg=await paginaVUCE(p,tipo,1,cantidad);
+  console.log('Inicio de la consulta nacional',tipo,pg.total,'movimientos');
   if(cantidad!==100 && pg.total>cantidad) {
     await tam.selectOption({label:'100'});
     pg=await paginaVUCE(p,tipo,1,100);
