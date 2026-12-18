@@ -1,0 +1,27 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html=fs.readFileSync(new URL('../peru.html',import.meta.url),'utf8');
+const script=html.split('<script>')[1].split('</script>')[0];
+const motor=vm.createContext({});
+vm.runInContext(script.slice(0,script.indexOf('function render()')),motor);
+const hora='2026-12-18T11:00:00-05:00', ahora=Date.parse(hora);
+const a={puerto:'Callao',nave:'NAVE PRUEBA',terminal:'DP WORLD',eta:'2026-12-18T10:00:00-05:00',etd:'2026-12-19T03:00:00-05:00',due:'CLL-2026-00001'};
+const d={puerto:'Callao',nave:'NAVE PRUEBA',terminal:'DP World',viaje:'123S',etb:'2026-12-18T11:00:00-05:00',etd:'2026-12-19T04:00:00-05:00'};
+const serie=(...registros)=>({generado:hora,registros});
+function tabla(v,t,ms=ahora) {return motor.escalas({fuentes:{vuce:v,dp:t}},ms);}
+test('El terminal prevalece y VUCE completa la misma escala sin duplicar la nave',()=>{
+  const r=tabla(serie(a),serie(d));
+  assert.equal(r.length,1);assert.equal(r[0].due,a.due);assert.equal(r[0].etd,d.etd);assert.equal(r[0].eta,a.eta);
+  assert.equal(tabla(serie({...a,terminal:'APM TERMINALS'}),serie(d)).length,2);
+  assert.equal(tabla(serie(a,{...a,due:'CLL-2026-00002'}),serie(d)).length,3);
+  assert.equal(tabla(serie({...a,etd:'2026-12-21T03:00:00-05:00'}),serie(d)).length,2);
+});
+test('El panel retira zarpes pasados y capturas vencidas incluso cuando la fuente está caída',()=>{
+  assert.equal(tabla(serie(a),serie(d),Date.parse(d.etd)).length,0);
+  assert.equal(tabla({...serie({...a,etd:'2026-12-27T03:00:00-05:00'}),respaldo:true},serie(),ahora+26*3600000).length,0);
+  assert.equal(tabla(serie({...a,etd:null}),serie(),Date.parse('2026-12-19T05:00:00Z')).length,0);
+  assert.equal(motor.vigente({...serie(a),publicacion:'2026-12-16'},ahora),false);
+});

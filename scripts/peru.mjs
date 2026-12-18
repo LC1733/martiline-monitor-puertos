@@ -324,7 +324,9 @@ async function movimientos(p,tipo) {
   const salida=[...pg.filas], total=pg.total;
   if(total>1400) throw Error('Volumen inesperado en VUCE');
   while(salida.length<total) {
-    await p.getByText('chevron_right',{exact:true}).first().click();
+    const siguiente=p.getByText('chevron_right',{exact:true}).first();
+    const boton=siguiente.locator('..');
+    await boton.click({timeout:7000});
     const next=await paginaVUCE(p,tipo,salida.length+1,100);
     if(next.total!==total || !next.filas.length || next.filas[0][0]===pg.filas[0][0]) throw Error('Cambió la paginación de VUCE');
     salida.push(...next.filas);
@@ -340,10 +342,13 @@ async function consultaNacional(p) {
   await abrirFiltros.click();
   const todos=p.locator('select').filter({hasText:'TODOS LOS PUERTOS'}).first();
   const op=p.locator('select').filter({hasText:'SELECCIONE'}).first();
-  await op.locator('option').nth(1).waitFor({state:'attached',timeout:23500});
-  await p.locator('table').first().locator('tr').nth(1).waitFor({state:'attached',timeout:10500}).catch(()=>{});
-  await op.selectOption({label:'Programación de Arribo y Zarpe'});
-  await todos.selectOption({label:'TODOS LOS PUERTOS'});
+  await op.locator('option').nth(1).waitFor({state:'attached',timeout:14000}).catch(()=>{});
+  await p.locator('table').first().locator('tr').nth(1).waitFor({state:'attached',timeout:8500}).catch(()=>{});
+  if (await op.locator('option').count()>1) {
+    if(clave(await op.locator('option').nth(1).textContent())!=='PROGRAMACION DE ARRIBO Y ZARPE') throw Error('Tipo de operación no reconocido');
+    await op.selectOption({index:1});
+  }
+  await todos.selectOption({index:0});
   const check=p.locator('input[type=checkbox]').first();
   if(await check.isChecked()) await check.uncheck();
   const fechas=p.getByPlaceholder('dd/mm/aaaa');
@@ -356,11 +361,11 @@ async function consultaNacional(p) {
   const partes={};
   for (const tipo of ['ETA','ETD']) {
     try{
-      if(tipo==='ETD')await p.locator('button').filter({hasText:/^ZARPE$/i}).first().click();
+      if(tipo==='ETD')await p.locator('button').filter({hasText:/ZARPE/i}).first().click({timeout:8500});
       const listado=await movimientos(p,tipo);
       if (listado.length<3 || new Set(listado.slice(1).map(f=>f[0].split('-')[0])).size<2) throw Error('La selección no abarca varios puertos');
       partes[tipo]=listado;
-    }catch(e){console.warn('VUCE',tipo,e.message.slice(0,210));}
+    }catch(e){console.warn('VUCE',tipo,e.message.slice(0,870));}
   }
   if(!partes.ETA&&!partes.ETD)throw Error('No se recuperaron los movimientos nacionales');
   const registros=leerVUCE(partes.ETA||[['N° DUE','Nave','ETA']],partes.ETD||[['N° DUE','Nave','ETD']]);

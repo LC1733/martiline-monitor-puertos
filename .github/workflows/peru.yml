@@ -17,79 +17,85 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Comprobar el formato público de exportación de arribo y zarpe
+      - name: Preparar la lectura segura de las juntas de puerto
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          fi
+      - name: Validar y leer las fuentes públicas
+        run: |
+          node --test
+          node scripts/peru.mjs
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const d=JSON.parse(fs.readFileSync('data/peru.json'));
+          for(const [k,s] of Object.entries(d.fuentes)){
+            const p=Object.groupBy(s.registros,n=>n.puerto);
+            console.log(k,JSON.stringify(Object.entries(p).map(([nombre,rs])=>[nombre,rs.length,rs.filter(n=>n.etb).length,rs.filter(n=>n.etd).length])));
+            console.log('Muestra',k,JSON.stringify(s.registros.slice(0,2)).slice(0,650));
+          }
+          JS
+      - name: Comprobar filtros, horarios y navegación de ambos países
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
           const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
-          const page=async()=>{const p=await b.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:true});p.setDefaultTimeout(14000);return p;};
-          const urls={"dp":"https://naves.dpworldcallao.com.pe/programacion/","apm":"https://www.apmterminals.com/es/callao/e-tools/vessel-schedule","tcsa":"https://www.transportadoracallao.com.pe/programacion-de-naves-2/","paita":"https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf","sal":"https://www.sti.com.pe/junta-del-dia","tis":"https://www.tisur.com.pe/","par":"https://portal.pdparacas.com.pe:8083/programacion.php","enapu":"https://www.enapu.com.pe/consultaenlinea/Home","cma":"https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True","pue":"https://www.puertopaita.com/","salpdf":"https://www.sti.com.pe/sites/default/files/2026/junta/12/SITUACION%20PORTUARIA%2017%20DE%20DICIEMBRE%20DEL%202026.pdf","dic":"https://www.dicapi.mil.pe/estado-de-puertos","chy":"https://coscochancay.pe/","vuce":"https://landing.vuce.gob.pe/cp2-public/ext-due/"};
-          const read=async p=> (await p.locator('body').innerText()).replace(/\s+/g,' ');
-          const visible=async p=>p.evaluate(()=>[...document.querySelectorAll('input,select,button')].filter(e=>e.getClientRects().length).map(e=>[e.localName,e.type,e.placeholder,e.innerText.slice(0,110),e.value]).slice(0,23));
-          async function ver(k) {
-           const p=await page();
-           try{
-           const r=await p.goto(urls[k],{waitUntil:'domcontentloaded',timeout:35000});
-           if(!r?.ok()){console.log(k,'no disponible',r?.status());return}
-           await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
-           if(k==='vuce'){
-             const tabla=async()=>p.evaluate(()=>{const t=document.querySelector('table');return [t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText)),[...new Set([...t.rows].slice(1).map(r=>r.cells[0]?.innerText.slice(0,3)))]];});
-             const t=p.locator('table').first();
-             await p.locator('button').filter({hasText:/Filtros/i}).first().click();
-             const puertos=p.locator('select').filter({hasText:'TODOS LOS PUERTOS'}).first(),op=p.locator('select').filter({hasText:'SELECCIONE'}).first();
-             await op.locator('option').nth(1).waitFor({state:'attached',timeout:12500}).catch(()=>{});
-             await t.locator('tr').nth(1).waitFor({state:'attached',timeout:8500}).catch(()=>{});
-             console.log('op',await op.locator('option').count(),await puertos.locator('option').count(),(await read(p)).slice(0,410));
-             if(await op.locator('option').count()>1) await op.selectOption({index:1});
-             await puertos.selectOption({index:0});
-             const check=p.locator('input[type=checkbox]').first();
-             if(await check.isChecked())await check.uncheck();
-             const fechas=p.getByPlaceholder('dd/mm/aaaa');
-             for(const [i,d] of [[0,'18'],[1,'25']]){
-               await fechas.nth(i).click();
-               const day=p.locator('button.mat-calendar-body-cell').filter({hasText:new RegExp('^\\s*'+d+'\\s*$')}).first();
-               console.log('dia',d,await day.getAttribute('aria-label'),await day.isEnabled());
-               if(await day.isEnabled())await day.click();else await p.locator('.mat-calendar-body-today').first().click();
-             }
-             console.log('enviando',await fechas.first().inputValue(), await fechas.last().inputValue());
-             await p.locator('button').filter({hasText:/^Filtrar$/i}).first().click({timeout:6500});
-             for(const tipo of ['ETA','ETD']){
-             if(tipo==='ETD')await p.locator('button').filter({hasText:/ZARPE/i}).first().click({timeout:4000});
-             await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
-             await t.locator('tr').nth(10).waitFor({state:'attached',timeout:16500}).catch(()=>{});
-             console.log('paginador',await p.getByText('chevron_right',{exact:true}).first().evaluate(e=>[e.parentElement.localName,e.parentElement.className,e.parentElement.parentElement.className,e.parentElement.parentElement.parentElement.innerText.slice(-155)]));console.log('Datos',tipo,JSON.stringify(await tabla()),(await read(p)).match(/\\d+ al \\d+ de \\d+ resultados/)?.[0]);
-             const button=p.locator('button').filter({hasText:/Exportar/}).first();
-             if(await button.isEnabled()){
-              await button.click({timeout:4500});
-              const dialog=p.getByRole('dialog').last();
-              const xls=dialog.getByText('XLS',{exact:true}).first();
-              await xls.click({timeout:5500});
-              console.log('formato elegido',(await dialog.innerText()).slice(-155));
-              const espera=p.waitForEvent('download',{timeout:30000}).catch(()=>null);
-              await dialog.locator('button').filter({hasText:/Descargar/i}).first().click({timeout:5300});
-              const descarga=await espera;
-              if(descarga){
-                const f=await descarga.path();const fs=await import('node:fs');const buf=fs.readFileSync(f);
-                console.log('archivo',tipo,descarga.suggestedFilename(),buf.length,buf.subarray(0,5).toString('hex'));
-                await descarga.saveAs(process.env.RUNNER_TEMP+'/'+tipo+'.xlsx');
-              }else console.log('sin descarga',(await read(p)).slice(-245))
-             }}
-           }
-           }catch(e){console.log(k,e.message.slice(0,550),(await read(p)).slice(-220))}finally{await p.close()}
+          const d=JSON.parse(fs.readFileSync('data/peru.json'));
+          for (const width of [1366,390,320]){
+            const p=await b.newPage({timezoneId:'America/Santiago',viewport:{width,height:900}});
+            const errores=[];p.on('pageerror',e=>errores.push(e.message));
+            p.setDefaultTimeout(7000);
+            await p.clock.setFixedTime(new Date(d.generado));
+            await p.route('**/*',route=>{
+              const u=new URL(route.request().url());
+              if(u.hostname!=='localhost')return route.abort();
+              const path=u.pathname==='/'?'index.html':u.pathname.slice(1);
+              return fs.existsSync(path)?route.fulfill({path}):route.fulfill({status:404});
+            });
+            const el=s=>p.locator(s);
+            await p.goto('http://localhost/#valparaiso');
+            await el('#escalas-tps').waitFor();
+            await el('nav a').filter({hasText:'Perú'}).click();
+            await el('#filas tr').first().waitFor();
+            const total=await el('#cuenta').innerText();
+            console.log('Panel',width,total,await el('#puertos').innerText(),errores);
+            const ancho=()=>p.evaluate(()=>document.documentElement.scrollWidth);
+            assert(await ancho()<=width);
+            assert((await el('#hora').innerText()).includes('Perú'));
+            const nave=await el('#filas strong').first().innerText();
+            await el('#buscar').fill(nave);
+            assert(await el('#filas tr').count()>0);
+            await el('#buscar').fill('SIN_RESULTADO_ABC');
+            assert(await el('#vacio').isVisible());
+            await el('#limpiar').click();
+            for(const puerto of ['Callao','Chancay','Paita','Pisco','Matarani','Ilo','Salaverry']){
+              await el('[data-p="'+puerto+'"]').click();
+              const visibles=await el('#filas td:nth-child(2) strong').allInnerTexts();
+              assert(visibles.every(t=>t===puerto));
+              assert(await ancho()<=width);
+            }
+            await el('#limpiar').click();
+            await el('#tipo').selectOption('atraque');
+            assert((await el('#filas td:nth-child(5)').allInnerTexts()).every(v=>v!=='—'));
+            await el('#periodo').selectOption('30');
+            await el('#limpiar').click();
+            if(await el('#mas').isVisible()){await el('#mas').click();assert(await el('#filas tr').count()>25);}
+            await p.clock.setFixedTime(new Date(Date.parse(d.generado)+28*3600000));
+            await el('#limpiar').click();
+            assert.equal(await el('#filas tr').count(),0);
+            await el('nav a').filter({hasText:'Chile'}).click();
+            await el('#p-vap').click();
+            await el('#respaldo').waitFor();
+            assert.deepEqual(errores,[]);
+            await p.close();
           }
-          await ver('vuce');await b.close();
+          await b.close();
           JS
-      - name: Verificar cabeceras y totales de la exportación pública
-        run: |
-          python - <<'PY'
-          import os,zipfile,xml.etree.ElementTree as ET
-          for k in ['ETA','ETD']:
-            path=os.path.join(os.environ['RUNNER_TEMP'],k+'.xlsx')
-            if not zipfile.is_zipfile(path): continue
-            with zipfile.ZipFile(path) as z:
-              if sum(f.file_size for f in z.infolist())>25000000:continue
-              s=ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
-              r=s.findall('.//{*}row')
-              print(k,'total',len(r),[e.attrib.get('r') for e in r[:2]],'datos',ET.tostring(r[0],encoding='unicode')[:410],ET.tostring(r[2],encoding='unicode')[:320] if len(r)>2 else '')
-              if 'xl/sharedStrings.xml' in z.namelist(): print('Primeras columnas',z.read('xl/sharedStrings.xml').decode('utf8')[:740])
-          PY
+      - name: Guardar la captura validada del panel de Perú
+        uses: actions/upload-artifact@v4
+        with:
+          name: escalas-peru
+          path: data/peru.json
+          retention-days: 1
