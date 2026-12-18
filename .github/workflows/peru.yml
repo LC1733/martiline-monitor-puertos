@@ -17,56 +17,58 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Comparar información pública en los terminales y la autoridad portuaria
+      - name: Verificar los filtros de arribo y zarpe y las columnas publicadas por VUCE
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
           const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
           const page=async()=>{const p=await b.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:false});p.setDefaultTimeout(14000);return p;};
           const urls={"dp":"https://naves.dpworldcallao.com.pe/programacion/","apm":"https://www.apmterminals.com/es/callao/e-tools/vessel-schedule","tcsa":"https://www.transportadoracallao.com.pe/programacion-de-naves-2/","paita":"https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf","sal":"https://www.sti.com.pe/junta-del-dia","tis":"https://www.tisur.com.pe/","par":"https://portal.pdparacas.com.pe:8083/programacion.php","enapu":"https://www.enapu.com.pe/consultaenlinea/Home","cma":"https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True","pue":"https://www.puertopaita.com/","salpdf":"https://www.sti.com.pe/sites/default/files/2026/junta/12/SITUACION%20PORTUARIA%2017%20DE%20DICIEMBRE%20DEL%202026.pdf","dic":"https://www.dicapi.mil.pe/estado-de-puertos","chy":"https://coscochancay.pe/","vuce":"https://landing.vuce.gob.pe/cp2-public/ext-due/"};
+          const read=async p=> (await p.locator('body').innerText()).replace(/\s+/g,' ');
+          const visible=async p=>p.evaluate(()=>[...document.querySelectorAll('input,select,button')].filter(e=>e.getClientRects().length).map(e=>[e.localName,e.type,e.placeholder,e.innerText.slice(0,110),e.value]).slice(0,23));
           async function ver(k) {
            const p=await page();
            try{
-           const r=await p.goto(urls[k],{waitUntil:'domcontentloaded',timeout:30000});
+           const r=await p.goto(urls[k],{waitUntil:'domcontentloaded',timeout:35000});
            if(!r?.ok()){console.log(k,'no disponible',r?.status());return}
-           await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
-           const body=async()=> (await p.locator('body').innerText()).replace(/\s+/g,' ');
-           const enf=async()=>p.evaluate(()=>[...document.links].filter(a=>/junta|programa|naves|servicios|terminal|buque|servicio|portuario|operaciones|nave|eport|portal|schedule|vessel|turnos|atraque/i.test(a.innerText+' '+a.title)).slice(0,20).map(a=>[a.innerText.slice(0,30),a.href.split('?')[0].slice(0,118)]));
-           if(k==='sal'){
-             const pdf=await p.getByText(/Descargar junta/i).first().evaluate(a=>a.closest('a')?.href);
-             console.log('Junta',pdf);
-             const tmp=await p.evaluate(async url=>{ const r=await fetch(url);if(!r.ok) return null;const bytes=new Uint8Array(await r.arrayBuffer()); if(bytes.length>8000000)return null;let b=''; for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(b)},pdf);
-             if(tmp){const buf=Buffer.from(tmp,'base64');console.log(k,buf.length,buf.subarray(0,5).toString());if(buf.subarray(0,5).toString()==='%PDF-') (await import('node:fs')).writeFileSync(process.env.RUNNER_TEMP+'/sal.pdf',buf);}
+           await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
+           if(k==='vuce'){
+             let sel=p.locator('select:visible');
+             if(await sel.count()<2)await p.getByText('Filtros',{exact:true}).first().click();
+             console.log('Controles',JSON.stringify(await visible(p)).slice(0,1350));
+             if(await sel.count()>=2){
+               const op=sel.filter({hasText:'Programación de Arribo y Zarpe'}).first();
+               await op.selectOption({label:'Programación de Arribo y Zarpe'});
+               console.log('Filtros iniciales',JSON.stringify(await visible(p)).slice(0,1350));
+               const boton=p.getByText('Filtrar',{exact:true}).first();
+               if(await boton.isEnabled())await boton.click();
+               await p.waitForLoadState('networkidle',{timeout:12000}).catch(()=>{});
+               console.log('TABLA-APN',(await read(p)).slice(0,1450));
+               console.log('CONTROLES',JSON.stringify(await visible(p)).slice(0,1200));
+               console.log('DATOS-APN',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('table')].map(t=>[t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText))]).slice(0,3))).slice(0,1300));
+               await p.getByText('ZARPE',{exact:true}).first().click({timeout:5000});
+               await p.waitForLoadState('networkidle',{timeout:7000}).catch(()=>{});
+               console.log('ZARPES-APN',(await read(p)).slice(0,720));
+             }
            }else if(k==='enapu'){
-              await p.locator('select').first().selectOption({label:'TP Ilo'});
-              await p.waitForLoadState('networkidle',{timeout:7000}).catch(()=>{});
-              console.log(k,(await body()).slice(0,470));
-              for(const estado of ['Programadas','Atracadas','Anunciadas']){
-                const link=p.locator('a').filter({hasText:'Naves '+estado}).first();
-                const destino=await link.getAttribute('href'); await p.goto(new URL(destino,p.url()).href,{waitUntil:'domcontentloaded',timeout:17000});
-                await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
-                console.log(k,estado,(await body()).slice(0,780));
-              }
+             await p.locator('select').first().selectOption({label:'TP Ilo'});
+             await p.getByText(/TERMINAL:.*ILO/i).first().waitFor({timeout:7000}).catch(()=>{});
+             console.log(k,(await read(p)).slice(0,420));
+             for(const estado of ['Programadas','Atracadas','Anunciadas']){
+              await p.goto(new URL('/consultaenlinea/Naves/'+estado,p.url()).href,{waitUntil:'domcontentloaded',timeout:16000});
+              await p.waitForLoadState('networkidle',{timeout:5500}).catch(()=>{});
+              console.log(k,estado,(await read(p)).slice(0,670));
+             }
+           }else if(k==='chy'){
+             await p.getByText(/Servicio en l.nea/i).first().click();
+             await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
+             console.log('CHANCAY',p.url().split('?')[0],(await read(p)).slice(0,900),JSON.stringify(await p.evaluate(()=>[...document.links].map(a=>[a.innerText.slice(0,30),a.href.split('?')[0]]).slice(0,6))).slice(0,520));
            }else if(k==='par'){
-              console.log(k,(await body()).slice(-600));
-              await p.getByText('En Puerto',{exact:true}).first().click();
-              await p.waitForLoadState('networkidle',{timeout:6000}).catch(()=>{});
-              console.log(k,'en puerto',(await body()).slice(0,1000));
-           }else if(k==='pue'){
-              console.log(k,await p.getByText(/Junta de Puerto del d.a/i).first().evaluate(t=>[t.parentElement,t.parentElement.parentElement,t.parentElement.parentElement.parentElement].map(p=>[p.innerText.slice(0,180),[...p.querySelectorAll('a,object,embed,iframe')].map(e=>e.href||e.data||e.src).slice(0,6)])));
-              console.log('Junta links',await p.evaluate(()=>[...document.links].filter(a=>/junta|intranet|public\/TPE|JUNTA/i.test(a.href)).map(a=>a.href).slice(0,5)));
-           }else if(k==='dic'){
-              const target=p.getByText('Capitanía de Puerto de Callao',{exact:true}).first();
-              console.log('dic',await target.isVisible()); if(await target.isVisible()){await target.click();await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{}); console.log('DICAPI',(await body()).slice(-1200));}
-           }else{console.log(k,JSON.stringify(await enf()).slice(0,1280),(await body()).slice(0,880));}
+             await p.locator('table:visible tbody tr').first().waitFor();console.log('Paracas',JSON.stringify(await visible(p)).slice(0,650),(await read(p)).slice(-230));
+           }else if(k==='dp'){
+             await p.locator('table:visible tbody tr').first().waitFor();console.log('DP',JSON.stringify(await visible(p)).slice(0,600),(await read(p)).slice(-240),'filas origen',((await r.text()).match(/<tr\b/gi)||[]).length);
+           }
            }catch(e){console.log(k,e.message.slice(0,260))}finally{await p.close()}
           }
-          await Promise.all(['chy','vuce','enapu','dic','sal','par','pue'].map(ver));await b.close();
+          await Promise.all(['chy','vuce','enapu','par','dp'].map(ver));await b.close();
           JS
-      - name: Revisar la fecha de la junta de Salaverry y sus columnas
-        run: |
-          if [ -f "$RUNNER_TEMP/sal.pdf" ]; then
-            sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null
-            pdftotext -layout "$RUNNER_TEMP/sal.pdf" "$RUNNER_TEMP/sal.txt"
-            head -35 "$RUNNER_TEMP/sal.txt" | tr -s ' ' | cut -c 1-215
-          fi
