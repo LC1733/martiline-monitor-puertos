@@ -47,3 +47,24 @@ test('El arribo nacional complementa el atraque solo si es previo, cercano e ine
   assert.match(posterior[0].diferencia,/Arribo según VUCE/);
   assert.equal(tabla(serie(antes),serie(d)).length,1);
 });
+
+test('El encabezado de Perú conserva la búsqueda única y los filtros rápidos de Chile',()=>{
+  const cabecera=html.match(/<header class="top">([\s\S]+?)<\/header>/)?.[1];
+  assert.ok(cabecera);
+  assert.equal(html.match(/type="search"/g)?.length,1);
+  for(const elemento of ['id="buscar"','Todos los puertos','id="lista-puertos"','Activas y próximas 7 días','Ver todo','Solo con IMO']){
+    assert.ok(cabecera.includes(elemento),elemento);
+  }
+  assert.match(cabecera,/aria-current="page">Perú/);
+  assert.equal(motor.coincideBusqueda({...a,sitio:'1-A'},'sitio 1-a'),true);
+  assert.equal(motor.coincideBusqueda({...a,sitio:'1-A'},'muelle 1-a'),true);
+  assert.equal(motor.coincideBusqueda(a,'cll-2026-00001'),true);
+  assert.equal(motor.coincideBusqueda(d,'123s'),true);
+  assert.equal(motor.coincideBusqueda(a,'no existe'),false);
+});
+test('El filtro IMO distingue datos ausentes, cero unidades y carga peligrosa declarada',()=>{
+  assert.equal(motor.cargaIMO({imo:9450001}),null);
+  assert.equal(motor.cargaIMO({descarga:{imo:null},embarque:{imo:''}}),null);
+  assert.equal(motor.cargaIMO({descarga:{imo:0}}),0);
+  assert.equal(motor.cargaIMO({descarga:{imo:2},embarque:{imo:3}}),5);
+});
