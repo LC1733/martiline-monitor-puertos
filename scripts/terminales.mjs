@@ -209,14 +209,23 @@ async function capturarYang(page) {
     if (!/^\/en\/ebusiness\/schedule\/vessel_schedule\?vessel=[A-Z0-9]{2,10}$/.test(href))
       throw Error('Enlace de nave no reconocido');
     const url = new URL(href,YANG).href;
-    const respuesta = await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
-    if (!respuesta?.ok() || new URL(page.url()).origin !== new URL(YANG).origin) throw Error('Ficha de nave no disponible');
-    const ficha = page.locator('table').filter({hasText:/Berth/i}).first();
-    await ficha.locator('tr').filter({hasText:/VALPARA[IÍ]SO/i}).first().waitFor({timeout:15000});
-    const detalle = await ficha.evaluate(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText.trim())));
-    const dato = leerYang(fila, detalle);
-    if (dato) registros.push({...dato, codigo: new URL(url).searchParams.get('vessel')});
+    const codigo = new URL(url).searchParams.get('vessel');
+    try {
+      const respuesta = await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
+      if (!respuesta?.ok() || new URL(page.url()).origin !== new URL(YANG).origin) throw Error('Ficha de nave no disponible');
+      // La naviera divide los tramos del viaje en varias tablas.
+      await page.locator('table tr').filter({hasText:/VALPARA[IÍ]SO/i}).first().waitFor({timeout:22000});
+      const fichas = await page.locator('table:visible').filter({hasText:/Berth/i}).evaluateAll(ts=>
+        ts.map(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText.trim()))));
+      const datos = fichas.map(f=>leerYang(fila,f)).filter(Boolean);
+      if (datos.length === 1) registros.push({...datos[0],codigo});
+      else console.warn('Yang Ming',codigo,'sin coincidencia única en',fichas.length,'tramos');
+    } catch (e) {
+      console.warn('::warning::No se pudo verificar la escala de Yang Ming '+codigo);
+      console.warn(e.message.slice(0,220));
+    }
   }
+  if (llamadas.length && !registros.length) throw Error('No se corroboraron los atraques de Yang Ming');
   return {registros};
 }
 
