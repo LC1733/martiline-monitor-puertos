@@ -312,11 +312,77 @@ async function paginaVUCE(p,tipo,primera,tamano=25) {
   const m=(await p.locator('body').innerText()).match(/(\d+) al (\d+) de (\d+) resultados/i);
   return {filas:r.slice(1),cab:r[0],total:Number(m[3])};
 }
-async function movimientos(p,tipo) {
+// La descarga nativa de VUCE evita mezclar páginas que cambian durante la
+// consulta. Leemos celdas de texto, sin abrir Excel ni ejecutar contenido.
+const lectorXLSX=String.raw`
+import sys, io, json, zipfile, xml.etree.ElementTree as ET
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+def xml(name):
+    file=z.getinfo(name)
+    if file.file_size>12000000: raise ValueError('Tamaño de hoja inesperado')
+    b=z.read(file)
+    if b'<!' in b: raise ValueError('Formato de XML inesperado')
+    return ET.fromstring(b)
+shared=[''.join(x.itertext()) for x in xml('xl/sharedStrings.xml').findall('{*}si')]
+rows=[]
+for row in xml('xl/worksheets/sheet1.xml').findall('.//{*}row'):
+    cells=['']*16
+    for c in row.findall('{*}c'):
+        col=c.get('r','')[:1]
+        if not col or col<'A' or col>'P' or c.find('{*}f') is not None: continue
+        v=c.findtext('{*}v') or ''
+        if c.get('t')=='s' and v: v=shared[int(v)]
+        cells[ord(col)-65]=v.strip()
+    if any(cells): rows.append(cells)
+print(json.dumps(rows,ensure_ascii=False))
+`;
+export function tablaInforme(hoja,tipo,desde,hasta) {
+  const dia=s=>s.split('-').reverse().join('/');
+  if(!hoja.slice(0,5).some(r=>r.some(v=>limpio(v)==='Del '+dia(desde)+' al '+dia(hasta))))
+    throw Error('Período del informe de VUCE distinto al solicitado');
+  const cab=hoja.findIndex(r=>clave(r[0]).endsWith('DUE')&&clave(r[1])==='NAVE'&&clave(r[2])===tipo);
+  if(cab<0 || cab>8)throw Error('El archivo de VUCE no corresponde a '+tipo);
+  const datos=hoja.slice(cab+1).filter(r=>/^[A-Z]{3}-20\d\d-\d+/.test(r[0]));
+  if(datos.length<2||datos.length>1400 || new Set(datos.map(f=>f[0])).size!==datos.length)
+    throw Error('Informe sin registros únicos');
+  if(datos.some(r=>r[2].slice(0,10)<desde||r[2].slice(0,10)>hasta))throw Error('Informe fuera del período');
+  return [hoja[cab],...datos];
+}
+async function exportarVUCE(p,tipo,desde,hasta) {
+  const boton=p.locator('button').filter({hasText:/Exportar/}).first();
+  await boton.click({timeout:6000});
+  const dialogo=p.getByRole('dialog').last();
+  try {
+    await dialogo.locator('input[value="xlsx"]').check({timeout:5500});
+    const [archivo]=await Promise.all([
+      p.waitForEvent('download',{timeout:28000}),
+      dialogo.locator('button').filter({hasText:/Descargar/i}).first().click({timeout:5000})
+    ]);
+    if(!archivo.suggestedFilename().endsWith('.xlsx'))throw Error('No se recibió una hoja de cálculo');
+    const ruta=await archivo.path();
+    if(!ruta || fs.statSync(ruta).size>5000000) throw Error('Tamaño de archivo inesperado');
+    const hoja=JSON.parse(execFileSync('python3',['-c',lectorXLSX],{
+      input:fs.readFileSync(ruta),encoding:'utf8',timeout:10000,maxBuffer:3000000,stdio:['pipe','pipe','pipe']
+    }));
+    return tablaInforme(hoja,tipo,desde,hasta);
+  } finally {
+    if(await dialogo.isVisible())await dialogo.locator('button').filter({hasText:/close/i}).first().click({timeout:4000}).catch(()=>{});
+  }
+}
+
+async function movimientos(p,tipo,desde,hasta) {
   const tam=p.locator('select').filter({hasText:'100'}).first();
   const cantidad=Number(await tam.inputValue());
   let pg=await paginaVUCE(p,tipo,1,cantidad);
   console.log('Inicio de la consulta nacional',tipo,pg.total,'movimientos');
+  try {
+    const excel=await exportarVUCE(p,tipo,desde,hasta);
+    if(excel.length-1!==pg.total)throw Error('La tabla y la descarga no coinciden en cantidad');
+    console.log('VUCE',tipo,pg.total,'filas del informe confirmadas');
+    return excel;
+  } catch(e) {
+    console.warn('Comprobando la tabla de VUCE',tipo,e.message.split('\n')[0].slice(0,120));
+  }
   if(cantidad!==100 && pg.total>cantidad) {
     await tam.selectOption({label:'100'});
     pg=await paginaVUCE(p,tipo,1,100);
@@ -376,7 +442,7 @@ async function vuce(p) {
       if(partes[tipo]) continue;
       try {
         await filtrarNacional(p,tipo,desde,hasta);
-        const listado=await movimientos(p,tipo);
+        const listado=await movimientos(p,tipo,desde,hasta);
         if (listado.length<3 || new Set(listado.slice(1).map(f=>f[0].split('-')[0])).size<2) throw Error('La selección no abarca varios puertos');
         if(!listado.slice(1).some(f=>f[2].slice(0,10)>desde))throw Error('Sin confirmación del intervalo de siete días');
         partes[tipo]=listado;
@@ -416,7 +482,7 @@ async function main() {
   const responsables={vuce,dp,par,sal,ilo};
   let validas=0;
   async function leer([id,lector]){
-    const page=await browser.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:false});
+    const page=await browser.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:id==='vuce'});
     page.setDefaultTimeout(18000);
     try {
       const serie=validarFuente(await lector(page),Date.now(),anterior[id]);
