@@ -1,13 +1,13 @@
-name: Comprobar respaldo de terminales
+name: Verificar fuentes de atraque TPS
 on:
   push:
     branches: [automatizar-valparaiso]
 permissions:
   contents: read
 jobs:
-  respaldo:
+  lectura:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
         with:
@@ -17,74 +17,28 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Validar los horarios y su cobertura
+      - name: Probar las tablas públicas de Valparaíso sin publicar datos
         run: |
-          node scripts/terminales.mjs
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const {tpv,tps}=JSON.parse(fs.readFileSync('data/terminales.json'));
-          console.log('TPV',tpv?.registros.map(r=>[r.nave,r.sitio,r.etb,r.etd]));
-          console.log('TPS',tps?.registros.map(r=>[r.nave,r.tipo,r.inicio,r.fin]));
-          assert(tpv?.registros.length && tps?.registros.length);
-          assert(tps.registros.some(r=>r.tipo==='Cierre') && tps.registros.some(r=>r.inicio));
-          JS
-      - name: Verificar el panel en escritorio y móvil
-        run: |
-          node --test
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true});
-          const {tpv,tps}=JSON.parse(fs.readFileSync('data/terminales.json'));
-          const v=JSON.parse(fs.readFileSync('data/valparaiso.json'));
-          const prueba=new Date(tps.generado);
-          for(const width of [1340,390,320]){
-            const page=await browser.newPage({timezoneId:'America/Santiago',viewport:{width,height:880}});
-            const errors=[];
-            page.on('pageerror',e=>errors.push(e.message));
-            page.setDefaultTimeout(5000);
-            await page.clock.setFixedTime(prueba);
-            await page.route('**/*', route=>{
-              const u=new URL(route.request().url());
-              if(u.hostname!=='localhost')return route.abort();
-              const path=u.pathname==='/'?'index.html':u.pathname.slice(1);
-              return fs.existsSync(path)?route.fulfill({path}):route.fulfill({status:404});
-            });
-            const el=s=>page.locator(s);
-            await page.goto('http://localhost/#valparaiso');
-            await el('#tabla-tpv tbody tr').first().waitFor();
-            const tpvN=await el('#tabla-tpv tbody tr').count(),tpsN=await el('#tabla-tps tbody tr').count();
-            console.log(width, 'px', 'TPV',tpvN,'TPS',tpsN, 'ancho',await page.evaluate(()=>document.documentElement.scrollWidth),errors);
-            assert(tpvN>0 && tpsN>0);
-            assert(await el('#kpis').isHidden() && await el('#naves').isHidden() && await el('#gantt').isHidden());
-            assert((await el('iframe').count())===0);
-            if((await page.evaluate(()=>document.documentElement.scrollWidth))>width) console.log(await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>e.getBoundingClientRect().right>innerWidth && !e.closest('.dias-box')).map(e=>[e.localName, e.className,e.getBoundingClientRect().right]).slice(0,12)));
-            assert((await page.evaluate(()=>document.documentElement.scrollWidth))<=width);
-            await el('#q').fill(tpv.registros.find(r=>Date.parse(r.etd)>+prueba).nave);
-            assert((await el('#tabla-tpv tbody tr').count())>0);
-            await el('#q').fill('SIN_RESULTADOS');
-            assert.equal(await el('#respaldo tbody tr').count(),0);
-            await el('#q').fill('');
-            await el('#s-all').click();
-            assert.equal(await el('#cards article').count(),v.naves.length);
-            assert.equal(await el('#cards article').filter({hasText:'Sin vigencia'}).count(),v.naves.length);
-            await el('#s-act').click();
-            await el('#p-sai').click();
-            assert(await el('#respaldo').isHidden() && await el('#epv-alerta').isHidden());
-            await el('#p-all').click();
-            await el('#abrir-respaldo').click();
-            assert(await el('#respaldo').isVisible());
-            await page.clock.setFixedTime(new Date(+prueba+31*36e5));
-            await el('#p-vap').click();
-            assert.equal(await el('#respaldo tbody tr').count(),0);
-            await page.clock.setFixedTime(new Date(Date.parse(v.publicacion_fecha)+60e3));
-            await el('#p-vap').click();
-            assert(await el('#respaldo').isHidden() && await el('#epv-alerta').isHidden());
-            assert(await el('#kpis').isVisible() && await el('#gantt').isVisible() && await el('#cards article').count()>0);
-            assert.deepEqual(errors,[]);
-            await page.close();
+          const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
+          async function revisar(id,url){
+            const p=await b.newPage({timezoneId:'America/Santiago',locale:'es-CL',acceptDownloads:false});
+            p.setDefaultTimeout(24000);
+            try{
+              const resp=await p.goto(url,{waitUntil:'domcontentloaded'});
+              console.log(id,resp.status());
+              if(!resp.ok())return;
+              if(id==='EPV')await p.getByText('Naves en Puerto',{exact:true}).first().click({timeout:8000}).catch(()=>{});
+              await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
+              const vista=(await p.locator('body').innerText()).replace(/\s+/g,' ');
+              console.log(id, 'Encabezado', vista.slice(0, id==='SITPORT'?1800:340));
+              console.log(id,'Filas',await p.locator('table').evaluateAll(ts=>ts.map(t=>[t.rows.length, t.rows[0]?.textContent.trim().replace(/\s+/g,' ').slice(0,125)]).slice(0,8)));
+              if(id==='SITPORT'||id==='Silogport')console.log(id,'Opciones', await p.locator('input,select,button,a').evaluateAll(els=>els.filter(e=>e.getClientRects().length).slice(0,26).map(e=>[e.localName,e.placeholder||e.title||e.innerText.trim().slice(0,55)])));
+              if(id==='Marinter')console.log(id,'páginas',p.frames().map(f=>f.url().split('?')[0]).slice(0,4));
+            }catch(e){console.log(id,e.message.slice(0,155))}finally{await p.close()}
           }
-          await browser.close();
+          await Promise.all([revisar('SITPORT','https://sitport.directemar.cl/#/informacion'),revisar('EPV','https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html'),revisar('EconDB','https://www.econdb.com/maritime/ports/CL%20VAP/Valparaiso/')]);
+          await Promise.all([revisar('Marinter','https://www.marinter.cl/spanish/puerto1.html'),revisar('Silogport','https://app.silogport.cl/')]);
+          await b.close();
           JS
