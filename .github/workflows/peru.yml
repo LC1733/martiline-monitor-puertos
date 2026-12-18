@@ -1,0 +1,55 @@
+name: Validación de puertos de Perú
+on:
+  push:
+    branches: [automatizar-puertos-peru]
+permissions:
+  contents: read
+jobs:
+  lectura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
+      - name: Revisar vigencia y formato de horarios publicados en PDF
+        run: |
+          for k in paita cma; do
+            url='https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf'
+            if [ "$k" = cma ]; then url='https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True'; fi
+            if curl --proto '=https' -LsS --max-time 25 --max-filesize 6000000 "$url" -o "$RUNNER_TEMP/$k.pdf" -w "$k %{http_code} %{content_type} %{size_download}\\n" && head -c 5 "$RUNNER_TEMP/$k.pdf" | grep -q '%PDF-'; then
+              pdftotext -layout "$RUNNER_TEMP/$k.pdf" "$RUNNER_TEMP/$k.txt" || continue
+              head -25 "$RUNNER_TEMP/$k.txt" | tr -s ' ' | cut -c 1-185
+              grep -iE 'junta|actualiz|programa|vigencia|publica|exported|2026' "$RUNNER_TEMP/$k.txt" | tr -s ' ' | cut -c 1-135 | tail -6
+            fi
+          done
+      - name: Identificar las tablas públicas y los enlaces de cada terminal
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
+          const page=async()=>{const p=await b.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:false});p.setDefaultTimeout(14000);return p;};
+          const revision=async (id,u)=>{
+           const p=await page();
+           try{
+            const r=await p.goto(u,{waitUntil:'domcontentloaded',timeout:28000});
+            if(!r?.ok())throw Error('HTTP '+r?.status());
+            await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
+            const doc=await p.evaluate(()=>({
+             t:document.title,
+             links:[...document.links].filter(a=>/programaci|itinerario|naves|junta|berth|buques|atraque|schedule|\.pdf/i.test(a.innerText+' '+a.href)).filter(a=>a.href.startsWith('https:')).slice(0,14).map(a=>a.href.split('?')[0].slice(0,135)),
+             marco:[...document.querySelectorAll('iframe,embed,object')].map(e=>(e.src||e.data||'').split('?')[0].slice(0,135)),
+             tablas:[...document.querySelectorAll('table')].map(t=>[t.rows.length,t.rows[0]?.innerText.slice(0,260), t.rows[1]?.innerText.slice(0,245)]).slice(0,5),
+             texto:document.body.innerText.split('\n').filter(l=>/atraque|buque|muelle|ETA|ETB|arribo|operac|naves|junta|programaci|itinerario|salida|berth|vessel|schedule|denied|error/i.test(l)).slice(0,14).join('|').slice(0,620)
+            }));
+            console.log(id,JSON.stringify(doc).slice(0,2120));
+           }catch(e){console.log(id,e.message.slice(0,180))}finally{await p.close()}
+          };
+          const urls={"dp":"https://naves.dpworldcallao.com.pe/programacion/","apm":"https://www.apmterminals.com/es/callao/e-tools/vessel-schedule","tcsa":"https://www.transportadoracallao.com.pe/programacion-de-naves-2/","paita":"https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf","sal":"https://www.sti.com.pe/junta-del-dia","tis":"https://www.tisur.com.pe/es/naves/en-operacion","par":"https://www.pdparacas.com.pe/programacion-de-naves/","enapu":"https://www.enapu.com.pe/consultaenlinea/Home","cma":"https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True","pue":"https://www.puertopaita.com/"};
+          await Promise.all(['dp','apm','tis','sal','par','tcsa','enapu','pue'].map(k=>revision(k,urls[k])));await b.close();
+          JS
