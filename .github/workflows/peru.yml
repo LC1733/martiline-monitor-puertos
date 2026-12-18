@@ -17,42 +17,56 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Verificar campos de los itinerarios y del estado de puertos
+      - name: Comparar información pública en los terminales y la autoridad portuaria
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
           const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
           const page=async()=>{const p=await b.newPage({timezoneId:'America/Lima',locale:'es-PE',acceptDownloads:false});p.setDefaultTimeout(14000);return p;};
-          const urls={"dp":"https://naves.dpworldcallao.com.pe/programacion/","apm":"https://www.apmterminals.com/es/callao/e-tools/vessel-schedule","tcsa":"https://www.transportadoracallao.com.pe/programacion-de-naves-2/","paita":"https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf","sal":"https://www.sti.com.pe/junta-del-dia","tis":"https://www.tisur.com.pe/","par":"https://portal.pdparacas.com.pe:8083/programacion.php","enapu":"https://www.enapu.com.pe/consultaenlinea/Naves/Programadas","cma":"https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True","pue":"https://www.puertopaita.com/","salpdf":"https://www.sti.com.pe/sites/default/files/2026/junta/12/SITUACION%20PORTUARIA%2017%20DE%20DICIEMBRE%20DEL%202026.pdf","dic":"https://www.dicapi.mil.pe/estado-de-puertos"};
+          const urls={"dp":"https://naves.dpworldcallao.com.pe/programacion/","apm":"https://www.apmterminals.com/es/callao/e-tools/vessel-schedule","tcsa":"https://www.transportadoracallao.com.pe/programacion-de-naves-2/","paita":"https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf","sal":"https://www.sti.com.pe/junta-del-dia","tis":"https://www.tisur.com.pe/","par":"https://portal.pdparacas.com.pe:8083/programacion.php","enapu":"https://www.enapu.com.pe/consultaenlinea/Home","cma":"https://www.cma-cgm.com/ebusiness/schedules/port/export?countryCode=PE&delayFrom=2&delayTo=14&fileType=pdf&isDeparture=True","pue":"https://www.puertopaita.com/","salpdf":"https://www.sti.com.pe/sites/default/files/2026/junta/12/SITUACION%20PORTUARIA%2017%20DE%20DICIEMBRE%20DEL%202026.pdf","dic":"https://www.dicapi.mil.pe/estado-de-puertos","chy":"https://coscochancay.pe/","vuce":"https://landing.vuce.gob.pe/cp2-public/ext-due/"};
           async function ver(k) {
            const p=await page();
            try{
-           const r=await p.goto(urls[k],{waitUntil:'domcontentloaded',timeout:28000});
-           await p.waitForLoadState('networkidle',{timeout:8000}).catch(()=>{});
-           const body=await p.locator('body').innerText({timeout:2000}).catch(()=>'');
-           const info=await p.evaluate(()=>({
-             enlaces:[...document.links].filter(a=>/naves|arribo|situac|atraque|junta|berth|buques|itinerario|schedule|descargar/i.test(a.innerText)).slice(0,8).map(a=>[a.innerText.slice(0,45),a.href.split('?')[0].slice(0,135)]),
-             selects:[...document.querySelectorAll("select")].map(t=>t.innerText.slice(0,180)).slice(0,7),
-             tablas:[...document.querySelectorAll('table')].map(t=>[t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText).join('|').slice(0,260))]).slice(0,4)
-           }));
-           console.log(k,r?.status(),p.url().split('?')[0],JSON.stringify(info).slice(0,1800),body.replace(/\s+/g,' ').slice(0,k==='apm'||k==='dic'?1150:385));
-           if(k==='dp'){const src=await r.text(); console.log('tabladp',(src.match(/<tr\b/gi)||[]).length)}
-           if(k==='cma'){const buf=await r.body().catch(()=>null);console.log('cma documento',r.headers()['content-type'],buf?.length,buf?.subarray(0,5).toString());}
-           }catch(e){console.log(k,e.message.slice(0,150))}finally{await p.close()}
+           const r=await p.goto(urls[k],{waitUntil:'domcontentloaded',timeout:30000});
+           if(!r?.ok()){console.log(k,'no disponible',r?.status());return}
+           await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
+           const body=async()=> (await p.locator('body').innerText()).replace(/\s+/g,' ');
+           const enf=async()=>p.evaluate(()=>[...document.links].filter(a=>/junta|programa|naves|servicios|terminal|buque|servicio|portuario|operaciones|nave|eport|portal|schedule|vessel|turnos|atraque/i.test(a.innerText+' '+a.title)).slice(0,20).map(a=>[a.innerText.slice(0,30),a.href.split('?')[0].slice(0,118)]));
+           if(k==='sal'){
+             const pdf=await p.getByText(/Descargar junta/i).first().evaluate(a=>a.closest('a')?.href);
+             console.log('Junta',pdf);
+             const tmp=await p.evaluate(async url=>{ const r=await fetch(url);if(!r.ok) return null;const bytes=new Uint8Array(await r.arrayBuffer()); if(bytes.length>8000000)return null;let b=''; for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(b)},pdf);
+             if(tmp){const buf=Buffer.from(tmp,'base64');console.log(k,buf.length,buf.subarray(0,5).toString());if(buf.subarray(0,5).toString()==='%PDF-') (await import('node:fs')).writeFileSync(process.env.RUNNER_TEMP+'/sal.pdf',buf);}
+           }else if(k==='enapu'){
+              await p.locator('select').first().selectOption({label:'TP Ilo'});
+              await p.waitForLoadState('networkidle',{timeout:7000}).catch(()=>{});
+              console.log(k,(await body()).slice(0,470));
+              for(const estado of ['Programadas','Atracadas','Anunciadas']){
+                const link=p.locator('a').filter({hasText:'Naves '+estado}).first();
+                const destino=await link.getAttribute('href'); await p.goto(new URL(destino,p.url()).href,{waitUntil:'domcontentloaded',timeout:17000});
+                await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
+                console.log(k,estado,(await body()).slice(0,780));
+              }
+           }else if(k==='par'){
+              console.log(k,(await body()).slice(-600));
+              await p.getByText('En Puerto',{exact:true}).first().click();
+              await p.waitForLoadState('networkidle',{timeout:6000}).catch(()=>{});
+              console.log(k,'en puerto',(await body()).slice(0,1000));
+           }else if(k==='pue'){
+              console.log(k,await p.getByText(/Junta de Puerto del d.a/i).first().evaluate(t=>[t.parentElement,t.parentElement.parentElement,t.parentElement.parentElement.parentElement].map(p=>[p.innerText.slice(0,180),[...p.querySelectorAll('a,object,embed,iframe')].map(e=>e.href||e.data||e.src).slice(0,6)])));
+              console.log('Junta links',await p.evaluate(()=>[...document.links].filter(a=>/junta|intranet|public\/TPE|JUNTA/i.test(a.href)).map(a=>a.href).slice(0,5)));
+           }else if(k==='dic'){
+              const target=p.getByText('Capitanía de Puerto de Callao',{exact:true}).first();
+              console.log('dic',await target.isVisible()); if(await target.isVisible()){await target.click();await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{}); console.log('DICAPI',(await body()).slice(-1200));}
+           }else{console.log(k,JSON.stringify(await enf()).slice(0,1280),(await body()).slice(0,880));}
+           }catch(e){console.log(k,e.message.slice(0,260))}finally{await p.close()}
           }
-          await Promise.all(['dp','enapu','par','apm','tis','dic','cma'].map(ver));await b.close();
-          
+          await Promise.all(['chy','vuce','enapu','dic','sal','par','pue'].map(ver));await b.close();
           JS
-      - name: Comprobar columnas y fechas de las juntas de puerto
+      - name: Revisar la fecha de la junta de Salaverry y sus columnas
         run: |
-          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null
-          for k in paita sal; do
-            url='https://www.euroandino.com.pe/intranet/public/TPE_JuntaPuerto.pdf'
-            if [ "$k" = sal ]; then url='https://www.sti.com.pe/sites/default/files/2026/junta/12/SITUACION%20PORTUARIA%2017%20DE%20DICIEMBRE%20DEL%202026.pdf'; fi
-            if curl --proto '=https' -fLsS --max-time 24 --max-filesize 6000000 "$url" -o "$RUNNER_TEMP/$k.pdf" && head -c 5 "$RUNNER_TEMP/$k.pdf" | grep -q '%PDF-'; then
-              pdftotext -layout "$RUNNER_TEMP/$k.pdf" "$RUNNER_TEMP/$k.txt" || continue
-              echo "Inicio de $k"
-              head -36 "$RUNNER_TEMP/$k.txt" | tr -s ' ' | cut -c 1-215
-              grep -iE 'junta|actualiz|programa|vigencia|publica|exported|diciembre' "$RUNNER_TEMP/$k.txt" | tr -s ' ' | cut -c 1-135 | tail -7
-            fi
-          done
+          if [ -f "$RUNNER_TEMP/sal.pdf" ]; then
+            sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null
+            pdftotext -layout "$RUNNER_TEMP/sal.pdf" "$RUNNER_TEMP/sal.txt"
+            head -35 "$RUNNER_TEMP/sal.txt" | tr -s ' ' | cut -c 1-215
+          fi
