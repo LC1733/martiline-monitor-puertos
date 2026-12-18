@@ -160,6 +160,66 @@ export function leerSitios(filas, ahora = Date.now()) {
   return { registros };
 }
 
+const YANG = 'https://www.yangming.com/en/ebusiness/schedule/port_schedule';
+const esTPS = t => limpio(t) === 'TERMINAL PACIFICO SUR VALPARAISO';
+function fechaYang(texto) {
+  const m = texto.match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2})$/);
+  if (!m) throw Error('Fecha de Yang Ming desconocida');
+  return fecha(m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]);
+}
+
+// En la búsqueda por puerto hay ETA y ETD. Solo la ficha de cada nave publica ETB.
+export function leerYang(escala, filas, ahora = Date.now()) {
+  const [cab, sub, ...datos] = filas;
+  if (cab?.map(limpio).join('|') !== 'PORT|TERMINAL|ARRIVAL|BERTH|DEPARTURE' ||
+      sub?.map(limpio).join('|') !== 'DATE|STATUS|DATE|STATUS|DATE|STATUS')
+    throw Error('Cambió el itinerario de Yang Ming');
+  const [nave,,,, llegada,, salida,,, terminal] = escala;
+  if (!esTPS(terminal)) return null;
+  const filasTPS = datos.filter(([p,t,a,, , ,z]) => limpio(p) === 'VALPARAISO' && esTPS(t) && a === llegada && z === salida);
+  if (filasTPS.length !== 1) return null;
+  const [,,a,,b,estado,z,estadoZ] = filasTPS[0];
+  if (![estado,estadoZ].every(s => /^(Planned|Estimated|Actual)$/i.test(s)) || !b || /^Actual$/i.test(estadoZ)) return null;
+  const eta = fechaYang(a), etb = fechaYang(b), etd = fechaYang(z);
+  if (eta > etb || etb >= etd || Date.parse(etd) <= ahora || Date.parse(etb) < ahora - 14*DIA ||
+      Date.parse(etb) > ahora + 21*DIA || Date.parse(etd)-Date.parse(eta) > 14*DIA) return null;
+  return {nave:nombre(nave), eta, etb, etd, atracada: /^Actual$/i.test(estado)};
+}
+
+async function capturarYang(page) {
+  const r = await page.goto(YANG, {waitUntil:'domcontentloaded',timeout:30000});
+  if (!r?.ok() || new URL(page.url()).origin !== new URL(YANG).origin) throw Error('Yang Ming no disponible');
+  await page.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
+  const puerto = page.getByRole('combobox').first();
+  await puerto.click();
+  await puerto.pressSequentially('Valp',{delay:140});
+  await page.getByText(/^VALPARA[IÍ]SO \(CLVAP\)$/i).first().click();
+  await page.getByRole('button',{name:'Search',exact:true}).last().click();
+  const tabla = page.locator('table').filter({hasText:/CY Cut-off/i}).first();
+  await tabla.locator('tbody tr a').first().waitFor();
+  const escalas = await tabla.evaluate(t=>Array.from(t.rows,r=>({
+    fila:Array.from(r.cells,c=>c.innerText.trim()), href:r.querySelector('a')?.getAttribute('href')
+  })));
+  if (escalas[0].fila.map(limpio).join('|') !== 'VESSEL NAME|COMN VOYAGE|VOYAGE|SERVICE LOOP|ARRIVAL|DEPARTURE|CY CUT-OFF|TERMINAL')
+    throw Error('Cambiaron las columnas de búsqueda por puerto de Yang Ming');
+  const llamadas = escalas.filter(e=>e.fila.length === 10 && esTPS(e.fila[9]));
+  if (llamadas.length > 6) throw Error('Revisar volumen del itinerario de Yang Ming');
+  const registros = [];
+  for (const {fila,href} of llamadas) {
+    if (!/^\/en\/ebusiness\/schedule\/vessel_schedule\?vessel=[A-Z0-9]{2,10}$/.test(href))
+      throw Error('Enlace de nave no reconocido');
+    const url = new URL(href,YANG).href;
+    const respuesta = await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
+    if (!respuesta?.ok() || new URL(page.url()).origin !== new URL(YANG).origin) throw Error('Ficha de nave no disponible');
+    const ficha = page.locator('table').filter({hasText:/Berth/i}).first();
+    await ficha.locator('tr').filter({hasText:/VALPARA[IÍ]SO/i}).first().waitFor({timeout:15000});
+    const detalle = await ficha.evaluate(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText.trim())));
+    const dato = leerYang(fila, detalle);
+    if (dato) registros.push({...dato, codigo: new URL(url).searchParams.get('vessel')});
+  }
+  return {registros};
+}
+
 async function capturarMSC(page, datos) {
   const r = await visitar(page, MSC);
   const filas = await page.locator('table').first().evaluate(t => Array.from(t.rows, fila =>
@@ -188,7 +248,7 @@ async function capturarSitios(page) {
 async function visitar(page, url) {
   const r = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 35000 });
   if (!r?.ok() || new URL(page.url()).origin !== new URL(url).origin) throw Error('Página no disponible o redirigida');
-  await page.locator('table tr').first().waitFor();
+  await page.locator(url === TPV || url === TPS ? 'table tbody tr' : 'table tr').first().waitFor();
   return r;
 }
 
@@ -233,7 +293,7 @@ async function main() {
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true });
   let guardadas = 0;
   try {
-    for (const [id, capturar] of [['tpv', capturarTPV], ['tps', capturarTPS], ['msc', capturarMSC], ['cruceros', capturarCruceros], ['sitios', capturarSitios]]) {
+    for (const [id, capturar] of [['tpv', capturarTPV], ['tps', capturarTPS], ['msc', capturarMSC], ['cruceros', capturarCruceros], ['sitios', capturarSitios], ['yang', capturarYang]]) {
       const page = await browser.newPage({ timezoneId: 'America/Santiago', locale: 'es-CL', acceptDownloads: false });
       page.setDefaultTimeout(20000);
       try {

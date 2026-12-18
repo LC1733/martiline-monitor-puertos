@@ -17,43 +17,17 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Contrastar las horas de llegada y atraque de Yang Ming
+      - name: Contrastar atraques con los viajes publicados en TPS
         run: |
+          node --test
+          node scripts/terminales.mjs
           node --input-type=module <<'JS'
-          import {chromium} from 'playwright-core';
-          const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
-          const p=await b.newPage({timezoneId:'America/Santiago',locale:'es-CL',acceptDownloads:false});
-          p.setDefaultTimeout(13000);
-          try{
-            const resp=await p.goto('https://www.yangming.com/en/ebusiness/schedule/port_schedule',{waitUntil:'domcontentloaded',timeout:30000});
-            if(!resp.ok())throw Error('HTTP '+resp.status());
-            await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
-            const port=p.getByRole('combobox').first();
-            await port.waitFor();
-            console.log('Seleccionar puerto',await port.getAttribute('role'));
-            await port.click();
-            await port.pressSequentially('Valp',{delay:140});
-            await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
-            console.log('Filtro', (await p.locator('body').innerText()).split('Calling Port:').pop().split('Start Date:')[0].slice(0,330));
-            const opcion=p.getByText(/VALPARA[IÍ]SO/i).first();
-            await opcion.waitFor(); console.log('Puerto',(await opcion.innerText()).slice(0,100));
-            await opcion.click();
-            const aceptar=p.getByRole('button',{name:/^Accept All$|^I Agree$|^OK$/i}).first();
-            if(await aceptar.isVisible()) await aceptar.click();
-            await p.getByRole('button',{name:'Search',exact:true}).last().click();
-            await p.waitForLoadState('networkidle',{timeout:10000}).catch(()=>{});await p.locator('table tbody tr').first().waitFor();
-            const rows=await p.locator('table').first().evaluate(t=>Array.from(t.rows,r=>[Array.from(r.cells,c=>c.innerText),r.querySelector('a')?.getAttribute('href')]).slice(0,8));
-            console.log('Horas',JSON.stringify(rows).slice(0,1850));
-            const escala=p.locator('table a').first();
-            let pagina; if(await escala.count()){
-              const nave=await escala.innerText();console.log('nave',nave);
-              const popup=p.waitForEvent('popup',{timeout:4000}).catch(()=>null);
-              await escala.click();pagina=(await popup)||p;
-              await pagina.locator('table').filter({hasText:/Berth/i}).first().waitFor({timeout:18000});
-              await pagina.waitForLoadState('networkidle',{timeout:9500}).catch(()=>{});
-              await pagina.locator('table tr').filter({hasText:/VALPARA[IÍ]SO|CLVAP/i}).first().waitFor({timeout:10000}).catch(()=>{});
-              console.log('DETALLE',await pagina.locator('table').filter({hasText:/Berth/i}).first().evaluate(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText)).slice(0,5)));
-            }
-              console.log('Valpo',JSON.stringify(await pagina.locator('table tr').filter({hasText:/VALPARA[IÍ]SO|CLVAP/i}).allInnerTexts()).slice(0,1300));
-            }catch(e){console.log(e.message.slice(0,590), (await p.locator('body').innerText()).replace(/\s+/g,' ').slice(0,950));}finally{await b.close()}
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const d=JSON.parse(fs.readFileSync('data/terminales.json'));
+          for(const id of ['sitios','msc','cruceros','yang']) if(d[id])console.log(id,JSON.stringify(d[id]).slice(0,1250));
+          assert(d.tps?.registros.length && d.tpv?.registros.length && d.msc?.registros.length && d.cruceros?.registros.length);
+          assert(d.msc.registros.every(r=>!r.sitio && d.tps.viajes.some(t=>t.nave===r.nave&&t.viaje===r.viaje)));
+          assert(d.sitios?.registros.every(r=>/^[1-5]$/.test(r.sitio)));
+          assert(d.yang?.registros.length && d.yang.registros.every(r=>r.etb && !r.sitio));
           JS
