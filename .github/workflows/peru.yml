@@ -103,6 +103,10 @@ jobs:
             }
             await p.goto('http://localhost/peru.html#paita');
             await el('#filas tr').first().waitFor();
+            await p.waitForFunction(()=>document.getElementById('lista-puertos').value==='Paita',null,{timeout:3500});
+            assert.equal(await el('#lista-puertos').inputValue(),'Paita');
+            await p.reload();
+            await el('#filas tr').first().waitFor();
             assert.equal(await el('#lista-puertos').inputValue(),'Paita');
             assert.deepEqual(errores,[]);
             await p.close();

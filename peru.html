@@ -391,6 +391,14 @@ new ResizeObserver(()=>{
   document.documentElement.style.setProperty('--alto-cabecera',cabecera.offsetHeight+'px');
 }).observe(cabecera);
 function filtrar(){limite=25;render();}
+function puertoDelEnlace(d){
+  const todos=[...principales,...escalas(d,Date.now()).map(n=>n.puerto)];
+  return todos.find(n=>normal(n).replaceAll(' ','-')===location.hash.slice(1))||'';
+}
+window.addEventListener('hashchange',()=>{
+  puerto=puertoDelEnlace(datos);
+  filtrar();
+});
 function fijarPuerto(p){
   puerto=p;
   try{history.replaceState(null,'',p?'#'+encodeURIComponent(normal(p).replaceAll(' ','-')):location.pathname);}catch{}
@@ -426,10 +434,7 @@ async function actualizar(){
       const d=await r.json();
       if(!d.fuentes||!Number.isFinite(Date.parse(d.generado)))continue;
       if(datos && Date.parse(datos.generado)>Date.parse(d.generado))continue;
-      if(!datos&&location.hash.length>1){
-        const todos=[...principales,...escalas(d,Date.now()).map(n=>n.puerto)];
-        puerto=todos.find(n=>normal(n).replaceAll(' ','-')===location.hash.slice(1))||'';
-      }
+      if(!datos)puerto=puertoDelEnlace(d);
       datos=d;break;
     } catch{}
   }
