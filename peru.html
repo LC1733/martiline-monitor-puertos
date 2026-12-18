@@ -57,6 +57,7 @@ td time{font-weight:600;font-size:14px;white-space:nowrap}
 td time span{display:block;color:var(--muted);font-weight:400;font-size:12px}
 .tag{display:inline-block;padding:3px 9px;background:var(--soft);border-radius:5px;color:var(--muted);font-size:12px;font-weight:600}
 .tag.act{background:var(--tealbg);color:var(--teal)}.tag.est{background:var(--bluebg);color:var(--link)}.tag.aviso{background:var(--warm);color:var(--gold)}
+td .diferencia{color:var(--gold);font-weight:500}
 .aviso-panel{background:var(--warm);color:var(--gold);padding:11px 14px;font-size:13px;border-radius:8px;margin-block:10px}
 #pieTabla{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 #pieTabla button{padding:6px 12px;font-weight:600}
@@ -126,7 +127,7 @@ td time{font-size:14px}td time span{display:inline;margin-left:4px}
     <p id="vacio" hidden></p>
     <div id="pieTabla" hidden><span id="cuenta" aria-live="polite"></span><button id="mas" hidden>Ver más</button></div>
   </section>
-  <p class="nota">Los horarios son estimados salvo indicación expresa. Un guion indica un dato sin publicar. El amarradero solo aparece cuando la fuente lo identifica.</p>
+  <p class="nota">Si las fuentes discrepan y la escala no se puede identificar con certeza, se conservan registros separados en los totales. Un guion indica que falta información. Los horarios son estimados salvo indicación expresa. El amarradero solo aparece cuando la fuente lo identifica.</p>
   <details open><summary>Fuentes y última consulta</summary><div id="fuentes"></div></details>
   <p class="foot">La cobertura depende de las fuentes disponibles. Una escala puede modificarse durante el día. Confirma los cierres de carga con el terminal antes de coordinar el despacho. <a href="https://github.com/LC1733/martiline-monitor-puertos/actions/workflows/peru.yml" target="_blank" rel="noopener noreferrer">Revisar actualizaciones ↗</a></p>
 </main>
@@ -170,8 +171,11 @@ function escalas(data,ahora){
   const independientes=registros.filter(n=>n.origen!=='vuce');
   const nacionales=registros.filter(n=>n.origen==='vuce');
   const terminal={dp:/dp world/,par:/paracas|san martin|tpgsm/,sal:/salaverry|^sti\b/,ilo:/enapu/};
+  function mismoTerminal(t,v){
+    return t.puerto===v.puerto&&normal(t.nave)===normal(v.nave)&&terminal[t.origen]?.test(normal(v.terminal));
+  }
   function coincide(t,v){
-    if(t.puerto!==v.puerto||normal(t.nave)!==normal(v.nave)||!terminal[t.origen]?.test(normal(v.terminal)))return false;
+    if(!mismoTerminal(t,v))return false;
     const comunes=['etd','eta','etb'].filter(k=>t[k]&&v[k]);
     if(!comunes.length)return false;
     return comunes.every(k=>Math.abs(Date.parse(t[k])-Date.parse(v[k]))<=24*H);
@@ -183,11 +187,23 @@ function escalas(data,ahora){
     const v=posibles[0];
     if(independientes.filter(n=>coincide(n,v)).length!==1)continue;
     const eta=t.eta||v.eta,etb=t.etb||v.etb,etd=t.etd||v.etd;
-    if((eta&&etd&&eta>=etd)||(etb&&etd&&etb>=etd))continue;
+    if((eta&&etd&&eta>=etd)||(etb&&etd&&etb>=etd)||(eta&&etb&&eta>etb))continue;
     Object.assign(t,{due:v.due,eta,etb,etd,cruce:v.consulta});
     usados.add(v);
   }
-  return [...independientes,...nacionales.filter(n=>!usados.has(n))];
+  const separados=nacionales.filter(n=>!usados.has(n));
+  for(const v of separados){
+    for(const t of independientes){
+      if(!mismoTerminal(t,v))continue;
+      const pares=[['etd','Zarpe'],['etb','Atraque'],['eta','Arribo']];
+      const k=pares.find(([x])=>t[x]&&v[x]&&t[x]!==v[x]&&Math.abs(Date.parse(t[x])-Date.parse(v[x]))<=72*H);
+      if(!k)continue;
+      const [x,nombre]=k;
+      t.diferencia=nombre+' según VUCE · '+hora(v[x]);
+      v.diferencia=nombre+' según '+fuentes[t.origen][0]+' · '+hora(t[x]);
+    }
+  }
+  return [...independientes,...separados];
 }
 function estado(n,ahora){
   if(n.atb) return ['Atraque real','act'];
@@ -210,7 +226,8 @@ function fila(n,ahora){
   return '<tr><td><strong>'+esc(n.nave)+'</strong><small>'+notas.join(' · ')+'</small>'+
     (cierres?'<details class="cierre"><summary>Cierres de carga</summary>'+cierres+'</details>':'')+'</td>'+
     '<td><strong>'+esc(n.puerto)+'</strong><small>'+esc(n.terminal)+(n.sitio?' · Muelle '+esc(n.sitio):'')+'</small></td>'+
-    '<td><span class="tag '+color+'">'+estadoTexto+'</span></td>'+
+    '<td><span class="tag '+color+'">'+estadoTexto+'</span>'+
+    (n.diferencia?'<small class="diferencia">Revisar horarios. '+esc(n.diferencia)+'</small>':'')+'</td>'+
     '<td data-label="Arribo">'+tiempo(n.eta)+'</td><td data-label="Atraque">'+tiempo(n.etb)+'</td><td data-label="Zarpe">'+tiempo(n.etd)+'</td>'+
     '<td data-label="Fuente">'+enlace(n.origen)+'<small>'+esc(hora(n.consulta))+'</small>'+
     (n.cruce?'<small>'+enlace('vuce')+' · '+esc(hora(n.cruce))+'</small>':'')+'</td></tr>';
@@ -232,12 +249,13 @@ function render(){
   const rango=['',...grupo.filter(p=>principales.includes(p)||p===puerto||activos.some(n=>n.puerto===p))];
   const botones=rango.map(p=>{
     const c=busqueda.filter(n=>!p||n.puerto===p).length;
-    return '<button type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===puerto)+'">'+esc(p||'Todos')+'<span>'+c+'</span></button>';
+    const sinDatos=p&&!activos.some(n=>n.puerto===p);
+    return '<button type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===puerto)+'">'+esc(p||'Todos')+'<span>'+(sinDatos?'—':c)+'</span></button>';
   }).join('');
   if($('puertos').innerHTML!==botones)$('puertos').innerHTML=botones;
   const seleccion=busqueda.filter(n=>!puerto||puerto===n.puerto);
   const despues=(t,h)=>Date.parse(t)>ahora && Date.parse(t)<=ahora+h*H;
-  const metricas=[['Escalas visibles',seleccion.length],['Con hora de atraque',seleccion.filter(n=>n.etb).length],['Arribos en 48 h',seleccion.filter(n=>despues(n.eta,48)).length],['Zarpes en 24 h',seleccion.filter(n=>despues(n.etd,24)).length]];
+  const metricas=[['Escalas verificadas',seleccion.length],['Con hora de atraque',seleccion.filter(n=>n.etb).length],['Arribos en 48 h',seleccion.filter(n=>despues(n.eta,48)).length],['Zarpes en 24 h',seleccion.filter(n=>despues(n.etd,24)).length]];
   $('resumen').innerHTML=metricas.map(([t,n])=>'<div><small>'+t+'</small><b>'+n+'</b></div>').join('');
   const pendientes=claves.filter(k=>!aptas.includes(k));
   $('aviso').hidden=!pendientes.length;

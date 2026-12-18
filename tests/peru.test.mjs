@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {horaPE,leerDP,leerParacas,leerSTI,leerIlo,leerVUCE,validarFuente} from '../scripts/peru.mjs';
+import {horaPE,leerDP,leerParacas,leerSTI,leerIlo,leerVUCE,tablaInforme,validarFuente} from '../scripts/peru.mjs';
 
 const ahora=Date.parse('2026-12-18T11:10:00-05:00');
 test('Perú usa hora de Lima en verano e invierno y valida día y hora',()=>{
@@ -53,4 +53,16 @@ test('VUCE cruza por DUE, separa viajes y puertos, omite duplicados exactos y za
   assert.throws(()=>leerVUCE([ac,f],[zc,z.with(1,'OTRA NAVE')],ahora));
   assert.equal(validarFuente({registros:[...a,...a]},ahora).registros.length,2);
   assert.throws(()=>validarFuente({registros:[],publicacion:'2026-12-17'},ahora,{publicacion:'2026-12-18'}));
+});
+test('VUCE acepta el informe completo del período solicitado y rechaza mezclas de consultas',()=>{
+  const cab=['Nro. DUE','Nave','ETA'];
+  const f=['PAI-2026-00012','NAVE 1','2026-12-19 02:00:00'];
+  const g=['CLL-2026-00015','NAVE 2','2026-12-25 00:00:00'];
+  const hoja=[['PROGRAMACIÓN DE ARRIBO Y ZARPE'],['Del 18/12/2026 al 25/12/2026'],['ARRIBO'],cab,f,g];
+  const leer=(h,tipo='ETA')=>tablaInforme(h,tipo,'2026-12-18','2026-12-25');
+  assert.deepEqual(leer(hoja),[cab,f,g]);
+  assert.throws(()=>leer(hoja,'ETD'));
+  assert.throws(()=>leer(hoja.with(1,['Del 17/12/2026 al 24/12/2026'])));
+  assert.throws(()=>leer([...hoja,f]));
+  assert.throws(()=>leer(hoja.with(-1,g.with(2,'2026-12-26 00:00:00'))));
 });

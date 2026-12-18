@@ -25,3 +25,12 @@ test('El panel retira zarpes pasados y capturas vencidas incluso cuando la fuent
   assert.equal(tabla(serie({...a,etd:null}),serie(),Date.parse('2026-12-19T05:00:00Z')).length,0);
   assert.equal(motor.vigente({...serie(a),publicacion:'2026-12-16'},ahora),false);
 });
+
+test('El panel avisa si un mismo terminal y la VUCE publican horas muy distintas',()=>{
+  const r=tabla(serie({...a,etd:'2026-12-20T14:43:00-05:00'}),serie(d));
+  assert.equal(r.length,2);
+  assert.match(r[0].diferencia,/VUCE · 20\/12 14:43/);
+  assert.match(r[1].diferencia,/DP World · 19\/12 04:00/);
+  assert.equal(tabla(serie({...a,eta:'2026-12-18T15:00:00-05:00'}),serie(d)).length,2);
+  assert.equal(tabla(serie({...a,terminal:'Otro puerto'}),serie(d))[0].diferencia,undefined);
+});

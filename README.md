@@ -24,7 +24,7 @@ La página **Perú** usa la hora de Lima (UTC−5). Permite filtrar por puerto, 
 
 | Fuente | Alcance de la lectura |
 |---|---|
-| [VUCE](https://landing.vuce.gob.pe/cp2-public/ext-due/) | Arribos y zarpes de los puertos con código reconocido, desde hoy hasta siete días después. Combina las dos tablas por DUE y nombre de nave. |
+| [VUCE](https://landing.vuce.gob.pe/cp2-public/ext-due/) | Arribos y zarpes de los puertos con código reconocido, desde hoy hasta siete días después. Comprueba el período y el total del Excel oficial, con la tabla pública como alternativa. Combina arribos y zarpes por DUE y nombre de nave. |
 | [DP World Callao](https://naves.dpworldcallao.com.pe/programacion/) | Atraque y zarpe estimados, viajes, estado de faena y cierres de carga seca y refrigerada. |
 | [Puerto de Paracas](https://www.pdparacas.com.pe/programacion-de-naves/) | Naves anunciadas y en puerto en Pisco, con amarradero cuando figura en la tabla. |
 | [Salaverry Terminal Internacional](https://www.sti.com.pe/junta-del-dia) | Última junta válida. Distingue atraque real (ATB), previsto (ETB) y llegada anunciada (ETA). Omite horarios ambiguos como AM y PM sin hora. |
@@ -34,7 +34,7 @@ Para una misma nave se da prioridad al terminal cuando hay una única coincidenc
 
 El flujo independiente de Perú está programado a las 05:20, 11:20, 17:20 y 23:20 de Lima. La hora efectiva depende de GitHub Actions. Solo actualiza `data/peru.json` y comprueba la copia pública. El panel vuelve a consultar los datos cada diez minutos mientras la pestaña está visible. Ante fallos individuales se conserva la hora original de la última captura válida y se advierte sobre la cobertura. Si todas las fuentes fallan se conserva el archivo anterior. El panel excluye lecturas de 26 horas o más y juntas de Salaverry que superan el período de vigencia de dos días calendario.
 
-Las pruebas de lectura se ejecutan con `node --test tests/peru.test.mjs`. La captura usa Node.js 22, Chrome, Playwright Core y pdftotext. No requiere credenciales de los terminales ni publica los documentos de origen.
+Las pruebas de lectura se ejecutan con `node --test tests/peru.test.mjs`. La captura usa Node.js 22, Chrome, Playwright Core, Python 3 para los informes XLSX y pdftotext para la junta de Salaverry. No requiere credenciales de los terminales ni publica los documentos de origen.
 
 ## Vigilancia automática de Chile (alertas)
 
