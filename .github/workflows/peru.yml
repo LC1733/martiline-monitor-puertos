@@ -17,7 +17,7 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Leer las tablas nacionales sin depender de la selección de un puerto
+      - name: Verificar selección nacional, fechas y zarpes del registro público
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
@@ -33,40 +33,53 @@ jobs:
            if(!r?.ok()){console.log(k,'no disponible',r?.status());return}
            await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
            if(k==='vuce'){
-             const tabla=async()=>p.evaluate(()=>[...document.querySelectorAll('table')].map(t=>[t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText)),[...t.rows[t.rows.length-1].cells].map(c=>c.innerText)]).slice(0,3));
-             await p.locator('table tbody tr').first().waitFor({timeout:17000}).catch(()=>{});
-             await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
-             console.log('inicial',JSON.stringify(await tabla()).slice(0,980));
-             console.log('inicio',(await read(p)).slice(-840));
-             let sel=p.locator('select:visible');
-             if(await sel.count()<2)await p.getByText('Filtros',{exact:true}).first().click();
+             const tabla=async()=>p.evaluate(()=>{const t=document.querySelector('table');return [t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText)),[...new Set([...t.rows].slice(1).map(r=>r.cells[0]?.innerText.slice(0,3)))]];});
+             await p.locator('table').first().locator('tr').nth(1).waitFor({state:'attached',timeout:20000}).catch(()=>{});
+             await p.locator('button').filter({hasText:/Filtros/i}).first().click({timeout:6500});
+             const sel=p.locator('select:visible');
              const puertos=sel.filter({hasText:'TODOS LOS PUERTOS'}).first(),op=sel.filter({hasText:'SELECCIONE'}).first();
-             await p.locator('table tr').nth(1).waitFor({state:'attached',timeout:9500}).catch(()=>{});
-             const filtros=async()=>console.log('FILTROS',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('select,input')].filter(e=>e.getClientRects().length).map(e=>[e.localName,e.type,e.placeholder,e.selectedOptions?.[0]?.innerText,e.checked,e.disabled,e.readOnly,e.value,e.options?.length]))).slice(0,750));
-             await filtros();console.log('op',JSON.stringify(await op.locator('option').allInnerTexts()));
-             if(await op.locator('option').count()<=1){ await op.locator('option').nth(1).waitFor({state:'attached',timeout:5000}).catch(()=>{})}
+             const controles=async()=>p.evaluate(()=>[...document.querySelectorAll('select,input,button')].filter(e=>e.getClientRects().length).map(e=>[e.localName,e.type,e.innerText.slice(0,23),e.selectedOptions?.[0]?.innerText,e.checked,e.disabled,e.readOnly,e.value,e.getBoundingClientRect().left.toFixed()]).slice(0,19));
+             console.log('inicial',JSON.stringify(await controles()).slice(0,1400));
              if(await op.locator('option').count()>1)await op.selectOption({index:1});
-             if(await puertos.locator('option').count())await puertos.selectOption({index:0}); await filtros();
+             await puertos.selectOption({index:0});
              const check=p.locator('input[type=checkbox]').first();
-             if(await check.isChecked())await check.uncheck({timeout:3000}).catch(()=>{});
+             if(await check.isChecked())await check.uncheck({timeout:3900}).catch(e=>console.log('check',e.message.slice(0,490)));
+             console.log('campos',JSON.stringify(await controles()).slice(-830));
              const fechas=p.getByPlaceholder('dd/mm/aaaa');
-             for(const [i,d] of [[0,'18/12/2026'],[1,'23/12/2026']]){
-              try{await fechas.nth(i).fill(d,{timeout:2200});await fechas.nth(i).press('Tab',{timeout:2100})}catch{}
+             if(await fechas.first().isEnabled()){
+               await fechas.first().click({timeout:2600});
+               console.log('fechas',(await read(p)).slice(-830),await p.evaluate(()=>Array.from(document.querySelectorAll('td,span,button,div')).filter(e=>e.innerText?.trim()==='18' && e.getClientRects().length).map(e=>[e.localName,e.className,e.title]).slice(0,6)));
+               await p.keyboard.press('Escape');
+               if(!await check.isChecked())await check.check({timeout:4500});
              }
-             await filtros();
-             const boton=p.getByText('Filtrar',{exact:true}).first();
-             if(await boton.isEnabled())await boton.click({timeout:3000}).catch(()=>{});
-             if(await boton.isVisible())await p.getByText('close',{exact:true}).first().click({timeout:3000}).catch(()=>{});
-             await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
-             await p.locator('tbody tr').first().waitFor({timeout:6500}).catch(()=>{});
-             console.log('ARRIBO',(await read(p)).slice(0,1280));
-             console.log('TABLA-A',JSON.stringify(await tabla()).slice(0,1300));
-             console.log('TOTAL',(await read(p)).slice(-850));
-             if(await boton.isVisible())await p.getByText('close',{exact:true}).first().click({timeout:3200}).catch(()=>{});await p.getByRole('button',{name:/ZARPE/i}).first().click({timeout:5000});
-             await p.waitForLoadState('networkidle',{timeout:7000}).catch(()=>{});await p.locator('table tr').nth(1).waitFor({state:'attached',timeout:7000}).catch(()=>{});
-             console.log('ZARPES',(await read(p)).slice(0,780)); console.log('TABLA-Z',JSON.stringify(await tabla()).slice(0,1150));
+             const boton=p.locator('button').filter({hasText:/^Filtrar$/i}).first();
+             await boton.click({timeout:5200});
+             await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
+             await p.locator('table').first().locator('tr').nth(8).waitFor({state:'attached',timeout:5200}).catch(()=>{});
+             console.log('ARRIBO',JSON.stringify(await tabla()),(await read(p)) .match(/\d+ al \d+ de \d+ resultados/)?.[0]);
+             await p.locator('button').filter({hasText:/^ZARPE$/i}).first().click({timeout:5000});
+             await p.waitForLoadState('networkidle',{timeout:8500}).catch(()=>{});
+             console.log('ZARPES',JSON.stringify(await tabla()),(await read(p)).slice(0,490));
            }
-           }catch(e){console.log(k,e.message.slice(0,280),(await read(p)).slice(-750))}finally{await p.close()}
+           }catch(e){console.log(k,e.message.slice(0,900),(await read(p)).slice(-280))}finally{await p.close()}
           }
           await ver('vuce');await b.close();
+          JS
+      - name: Preparar la lectura segura de las juntas de puerto
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          fi
+      - name: Validar y leer las fuentes públicas
+        run: |
+          node --test
+          node scripts/peru.mjs
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const d=JSON.parse(fs.readFileSync('data/peru.json'));
+          for(const [k,s] of Object.entries(d.fuentes)){
+            const p=Object.groupBy(s.registros,n=>n.puerto);
+            console.log(k,JSON.stringify(Object.entries(p).map(([nombre,rs])=>[nombre,rs.length,rs.filter(n=>n.etb).length,rs.filter(n=>n.etd).length])));
+            console.log('Muestra',k,JSON.stringify(s.registros.slice(0,2)).slice(0,650));
+          }
           JS
