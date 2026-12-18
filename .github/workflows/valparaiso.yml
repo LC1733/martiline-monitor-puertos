@@ -27,17 +27,21 @@ jobs:
           try{
             const resp=await p.goto('https://www.yangming.com/en/ebusiness/schedule/port_schedule',{waitUntil:'domcontentloaded',timeout:30000});
             if(!resp.ok())throw Error('HTTP '+resp.status());
-            const port=p.locator('input[type="text"]:visible').first();
+            await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
+            const port=p.getByRole('combobox').first();
             await port.waitFor();
             console.log('Seleccionar puerto',await port.getAttribute('role'));
-            await port.fill('VALPARAISO');
-            const opcion=p.getByRole('option').filter({hasText:/VALPARAISO/i}).first();
+            await port.click();
+            await port.pressSequentially('Valp',{delay:140});
+            await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
+            console.log('Filtro', (await p.locator('body').innerText()).split('Calling Port:').pop().split('Start Date:')[0].slice(0,330));
+            const opcion=p.getByText(/VALPARA[IÍ]SO/i).first();
             await opcion.waitFor(); console.log('Puerto',(await opcion.innerText()).slice(0,100));
             await opcion.click();
             const aceptar=p.getByRole('button',{name:/^Accept All$|^I Agree$|^OK$/i}).first();
             if(await aceptar.isVisible()) await aceptar.click();
             await p.getByRole('button',{name:'Search',exact:true}).last().click();
-            await p.locator('table tbody tr').first().waitFor();
+            await p.waitForLoadState('networkidle',{timeout:10000}).catch(()=>{});await p.locator('table tbody tr').first().waitFor();
             const rows=await p.locator('table').first().evaluate(t=>Array.from(t.rows,r=>[Array.from(r.cells,c=>c.innerText),r.querySelector('a')?.getAttribute('href')]).slice(0,8));
             console.log('Horas',JSON.stringify(rows).slice(0,1850));
             const escala=p.locator('table a').first();
@@ -48,5 +52,5 @@ jobs:
               await pagina.locator('table').filter({hasText:/Berth/i}).first().waitFor({timeout:18000});
               console.log('DETALLE',await pagina.locator('table').filter({hasText:/Berth/i}).first().evaluate(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText)).filter(v=>v.join(' ').match(/Berth|VALPARAISO/i)).slice(0,6)));
             }
-          }catch(e){console.log(e.message.slice(0,590), (await p.locator('body').innerText()).replace(/\s+/g,' ').slice(0,550));}finally{await b.close()}
+          }catch(e){console.log(e.message.slice(0,590), (await p.locator('body').innerText()).replace(/\s+/g,' ').slice(0,950));}finally{await b.close()}
           JS
