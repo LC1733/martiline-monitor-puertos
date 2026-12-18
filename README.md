@@ -39,12 +39,18 @@ El panel consulta los datos de Valparaíso al abrirlo y cada 10 minutos mientras
 
 ### Respaldo automático por terminal
 
-Cuando la lectura de EPV en `main` termina con error, [Respaldo Valparaíso por terminal](https://github.com/LC1733/martiline-monitor-puertos/actions/workflows/terminales.yml) lee dos tablas públicas. También se puede ejecutar desde **Run workflow** en `main`. Cada terminal conserva su propia fecha de captura en `data/terminales.json`.
+Cuando la lectura de EPV en `main` termina con error, [Respaldo Valparaíso por terminal](https://github.com/LC1733/martiline-monitor-puertos/actions/workflows/terminales.yml) consulta las siguientes fuentes públicas. También se puede ejecutar desde **Run workflow** en `main`. Cada fuente conserva su propia fecha de captura en `data/terminales.json`.
 
 - [TPV](https://tosweb.tpvsa.com/portal/publico/planificacion) publica los horarios estimados de arribo, atraque y zarpe en los sitios 6 a 8. El panel indica cuándo se publicó la planificación.
 - [TPS](https://www.tps.cl/planificacion-de-faenas) publica cierres de inscripción y ventanas de recepción de carga. El panel indica cuándo se consultó la página. Los plazos de carga no permiten deducir los atraques de los sitios 1 a 5. Verificar cortes especiales y restricciones en el terminal.
+- [EPV · Naves en puerto](https://www.puertovalparaiso.cl/epv/site/edic/base/port/planificacion_naviera.html) es la fuente del respaldo para el **número de sitio**. Solo se admiten asignaciones explícitas del 1 al 5 en TPS, con fecha reciente y zarpe pendiente. El arribo estimado se muestra por separado. Si la tabla no carga o está vacía, el monitor no puede determinar la ocupación de esos sitios.
+- [MSC Chile](https://deadline.mscchile.cl/Stacking_esp.html) publica los días estimados de atraque y zarpe en Valparaíso. Se requiere coincidencia de nave y viaje con las listas de recepción de TPS. La fecha sin hora se mantiene durante todo el día del zarpe en Chile. No confirma que la nave continúe atracada.
+- [Yang Ming](https://www.yangming.com/en/ebusiness/schedule/port_schedule) permite buscar Valparaíso (CLVAP). Para cada escala en TPS, se revisa la ficha de la nave y se comprueba puerto, terminal, llegada y salida. La hora de atraque procede de la columna **Berth**.
+- [EPV · Cruceros](https://www.puertovalparaiso.cl/itinerario-de-cruceros) permite identificar las escalas aceptadas en TPS y sus horas de atraque y zarpe.
 
-El [panel de Valparaíso](https://lc1733.github.io/martiline-monitor-puertos/#valparaiso) muestra este respaldo solo si falta una planificación vigente de EPV. La alerta general continúa activa y las tablas quedan fuera de los indicadores. Si una fuente falla, se conserva su captura anterior con la fecha original. Se ocultan las capturas de 30 horas o más, las publicaciones de TPV de 72 horas o más, los zarpes y plazos ya transcurridos. Al recuperar una planificación de EPV vigente, el panel vuelve a mostrar la grilla general.
+El [panel de Valparaíso](https://lc1733.github.io/martiline-monitor-puertos/#valparaiso) muestra este respaldo solo si falta una planificación vigente de EPV. La alerta general continúa activa y las tablas quedan fuera de los indicadores. La vista inicial incluye siete días. **Ver todo** incluye también las escalas posteriores disponibles, hasta 21 días para TPS. La cobertura de navieras es parcial.
+
+Si una fuente falla, se conserva su captura con la fecha original, salvo las asignaciones de sitio, que se retiran si no se pueden verificar. Se ocultan las capturas de 30 horas o más, las publicaciones de TPV de 72 horas o más, los zarpes y plazos ya transcurridos. Al recuperar una planificación de EPV vigente, el panel vuelve a mostrar la grilla general.
 
 ### Carga de respaldo
 
