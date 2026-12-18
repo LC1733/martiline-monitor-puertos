@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {horaPE,leerDP,leerParacas,leerSTI,leerIlo,leerVUCE,tablaInforme,validarFuente} from '../scripts/peru.mjs';
+import {horaPE,leerDP,leerParacas,leerSTI,leerIlo,leerVUCE,tablaInforme,conservarNacional,validarFuente} from '../scripts/peru.mjs';
 
 const ahora=Date.parse('2026-12-18T11:10:00-05:00');
 test('Perú usa hora de Lima en verano e invierno y valida día y hora',()=>{
@@ -65,4 +65,15 @@ test('VUCE acepta el informe completo del período solicitado y rechaza mezclas 
   assert.throws(()=>leer(hoja.with(1,['Del 17/12/2026 al 24/12/2026'])));
   assert.throws(()=>leer([...hoja,f]));
   assert.throws(()=>leer(hoja.with(-1,g.with(2,'2026-12-26 00:00:00'))));
+});
+
+test('Una lectura parcial no reemplaza la consulta completa reciente ni prolonga su vigencia',()=>{
+  const previa={generado:'2026-12-18T05:20:00-05:00',registros:[{due:'PAI-2026-00001'}]};
+  const parcial={generado:'2026-12-18T11:20:00-05:00',registros:[{due:'CLL-2026-00010'}],parcial:'Solo zarpes'};
+  const respaldo=conservarNacional(parcial,previa,ahora);
+  assert.deepEqual(respaldo,{...previa,respaldo:true});
+  assert.deepEqual(conservarNacional(parcial,respaldo,ahora+6*3600000),respaldo);
+  assert.equal(conservarNacional(parcial,respaldo,ahora+9*3600000),parcial);
+  assert.equal(conservarNacional(parcial,undefined,ahora),parcial);
+  assert.equal(conservarNacional({...parcial,parcial:null},respaldo,ahora).generado,parcial.generado);
 });

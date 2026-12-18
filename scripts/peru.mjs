@@ -375,7 +375,18 @@ async function movimientos(p,tipo,desde,hasta) {
   const cantidad=Number(await tam.inputValue());
   let pg=await paginaVUCE(p,tipo,1,cantidad);
   console.log('Inicio de la consulta nacional',tipo,pg.total,'movimientos');
-  try {
+  // Todos los zarpes suelen caber en una sola página. En ese caso el
+  // conteo y las filas se obtienen juntos, sin otra descarga ni paginación.
+  let usarInforme=tipo==='ETA'||pg.total>100;
+  if(!usarInforme && cantidad!==100 && pg.total>cantidad) {
+    const inicial=pg;
+    try {
+      await tam.selectOption({label:'100'});
+      pg=await paginaVUCE(p,tipo,1,100);
+      if(pg.total!==inicial.total)usarInforme=true;
+    } catch { usarInforme=true; }
+  }
+  if(usarInforme)try {
     const excel=await exportarVUCE(p,tipo,desde,hasta);
     if(excel.length-1!==pg.total)throw Error('La tabla y la descarga no coinciden en cantidad');
     console.log('VUCE',tipo,pg.total,'filas del informe confirmadas');
@@ -383,7 +394,7 @@ async function movimientos(p,tipo,desde,hasta) {
   } catch(e) {
     console.warn('Comprobando la tabla de VUCE',tipo,e.message.split('\n')[0].slice(0,120));
   }
-  if(cantidad!==100 && pg.total>cantidad) {
+  if(pg.filas.length<pg.total && pg.filas.length<100) {
     await tam.selectOption({label:'100'});
     pg=await paginaVUCE(p,tipo,1,100);
   }
@@ -415,7 +426,9 @@ async function filtrarNacional(p,tipo,desde,hasta) {
   await actual.locator('tr').nth(1).waitFor({state:'attached',timeout:8500}).catch(()=>{});
   const panelAbierto=()=>todos.evaluate(e=>e.getBoundingClientRect().left<innerWidth-30);
   if(!await panelAbierto())await filtros.click();
-  await todos.selectOption({index:0});
+  // Al iniciar o cambiar de pestaña la lista puede seguir cargándose y
+  // restablecer Callao después de elegir el alcance nacional.
+  await todos.locator('option').nth(2).waitFor({state:'attached',timeout:12000});
   if (await op.locator('option').count()>1) {
     if(clave(await op.locator('option').nth(1).textContent())!=='PROGRAMACION DE ARRIBO Y ZARPE') throw Error('Tipo de operación no reconocido');
     await op.selectOption({index:1});
@@ -426,6 +439,7 @@ async function filtrarNacional(p,tipo,desde,hasta) {
   for (const [i,iso] of [desde,hasta].entries()) {
     if (await fechas.nth(i).inputValue()!==iso.split('-').reverse().join('/')) await elegirDia(p,fechas.nth(i),iso,desde);
   }
+  await todos.selectOption({index:1});
   await todos.selectOption({index:0});
   if(clave(await todos.locator('option:checked').innerText())!=='TODOS LOS PUERTOS') throw Error('No se activó la consulta nacional');
   await p.locator('button').filter({hasText:/^Filtrar$/i}).first().click();
@@ -436,8 +450,9 @@ async function filtrarNacional(p,tipo,desde,hasta) {
 async function vuce(p) {
   const ahora=Date.now(),desde=lima(ahora).slice(0,10),hasta=lima(ahora+7*DIA).slice(0,10);
   const partes={};
-  for (let intento=0;intento<2;intento++){
-    await abrir(p,URLS.vuce);
+  for (let intento=0;intento<3;intento++){
+    try { await abrir(p,URLS.vuce); }
+    catch(e) { console.warn('VUCE',e.message.split('\n')[0]); continue; }
     for (const tipo of ['ETA','ETD']) {
       if(partes[tipo]) continue;
       try {
@@ -475,6 +490,15 @@ export function validarFuente(serie,ahora,anterior=null) {
     (a.etb||a.eta||a.etd).localeCompare(b.etb||b.eta||b.etd))};
 }
 
+// No sustituir una captura nacional completa por otra que solo contiene
+// una dirección. El respaldo mantiene su hora original, sin renovarla.
+export function conservarNacional(serie,previa,ahora) {
+  const edad=ahora-Date.parse(previa?.generado);
+  if(serie.parcial && previa?.registros?.length && !previa.parcial && edad>=0 && edad<14*HORA)
+    return {...previa,respaldo:true};
+  return serie;
+}
+
 async function main() {
   const {chromium}=await import('playwright-core');
   const anterior=fs.existsSync(ARCHIVO)?JSON.parse(fs.readFileSync(ARCHIVO,'utf8')).fuentes:{};
@@ -486,7 +510,11 @@ async function main() {
     page.setDefaultTimeout(18000);
     try {
       const serie=validarFuente(await lector(page),Date.now(),anterior[id]);
-      fuentes[id]=serie;
+      fuentes[id]=id==='vuce'?conservarNacional(serie,anterior[id],Date.now()):serie;
+      if(fuentes[id].respaldo){
+        console.warn('::warning::VUCE entregó una consulta parcial. Se mantiene la consulta completa de '+fuentes[id].generado);
+        return;
+      }
       if (serie.registros.length) validas++;
       console.log(id,serie.generado,serie.registros.length,'escalas verificadas');
     }catch(e) {
