@@ -2,37 +2,61 @@
 <html lang="es-PE">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Arribos, atraques, muelles, zarpes y cierres de carga de los puertos de Perú en hora local.">
 <title>Perú · Martiline Monitor Puertos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#edf1f4;--paper:#fff;--soft:#f4f7fa;--ink:#0e2134;--muted:#53667a;--line:#d7e0e8;--accent:#ca4b13;--teal:#106a61;--sea:#287369;--link:#185d93;--tealbg:#def2ec;--bluebg:#e4effc;--warm:#fff0df;--gold:#804800;--navy:#102a40;--sans:'IBM Plex Sans',system-ui,sans-serif;--display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#0a131d;--paper:#111f2e;--soft:#192b3c;--ink:#eef4fa;--muted:#9eb3c7;--line:#2c4055;--accent:#ff8f52;--teal:#6fd6bd;--link:#8cc8ff;--tealbg:#173e3b;--bluebg:#1a3652;--warm:#3b2c21;--gold:#f3c378;--navy:#142d44;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+:root{--bg:#edf1f4;--paper:#fff;--soft:#f5f7f9;--ink:#0f1d2c;--muted:#5a6b7d;--line:#d7dfe6;--accent:#d9561a;--teal:#106a61;--sea:#287369;--link:#185d93;--tealbg:#def2ec;--bluebg:#e4effc;--warm:#fff0df;--gold:#804800;--navy:#102a40;--sans:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;--display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0a131d;--paper:#101c29;--soft:#152436;--ink:#e5ecf2;--muted:#8fa2b6;--line:#22344a;--accent:#ff7b3f;--teal:#6fd6bd;--link:#8cc8ff;--tealbg:#173e3b;--bluebg:#1a3652;--warm:#3b2c21;--gold:#f3c378;--navy:#142d44;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;padding-top:env(safe-area-inset-top,0px);background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);font-variant-numeric:tabular-nums}
 h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit}button,select,summary{cursor:pointer}a{color:var(--link);text-underline-offset:3px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.wrap{max-width:1250px;margin:auto;padding-inline:clamp(14px,3vw,32px)}
-header{background:var(--paper);border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding-block:15px}
-h1{font:700 26px/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
-h1 span{color:var(--accent)}
-nav{display:inline-flex;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:9px;gap:2px}
-nav a{color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;padding:5px 15px;border-radius:6px}
-nav a[aria-current]{color:var(--paper);background:var(--ink)}
-nav a:hover{text-decoration:underline}
-#hora{font-size:12px;color:var(--muted)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-direction:column;gap:12px;padding-block:14px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.01em;margin:0;text-transform:uppercase;line-height:1}
+.brand h1 span{color:var(--accent)}
+.paises{display:inline-flex;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:9px;gap:2px}
+.paises a{color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;padding:5px 15px;border-radius:6px}
+.paises a[aria-current]{color:var(--paper);background:var(--ink)}
+.paises a:hover{text-decoration:underline;text-underline-offset:3px}
+.stamp{font-size:12px;color:var(--muted)}
+.search{position:relative;display:block}
+.search input{width:100%;font:500 16px var(--sans);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 40px}
+.search input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:500 13px var(--sans);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--muted)}
+.chip:focus-visible,.selector-puerto:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sep{width:1px;background:var(--line);margin:2px}
+.stamp{display:flex;flex-wrap:wrap;column-gap:6px}
+.stamp span{white-space:nowrap}
+.search input{height:auto}
+.filters{align-items:center}
+.sep{align-self:stretch}
+#puertos,#directos,.plazos{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#directos:empty{display:none}
+.selector-puerto{position:relative;display:inline-flex;gap:7px;align-items:center}
+.selector-puerto svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.selector-puerto select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0}
+.selector-puerto.activa{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.imo[aria-pressed=true]{background:#c42b2b;color:white;border-color:#c42b2b}
+.imo[aria-disabled=true]{color:var(--muted);cursor:help}
+.info-imo{position:relative}
+#nota-imo{position:absolute;top:calc(100% + 7px);right:0;width:min(258px,78vw);padding:9px 12px;border-radius:8px;color:var(--paper);background:var(--ink);font-size:12px;z-index:1}
+#nota-imo[hidden]{display:none}
+.info-imo:not(:focus-within):not(:hover) #nota-imo{display:none}
 main{padding-block:20px 42px}
-.intro{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
-h2{font:600 30px/1.18 var(--display)}
-.intro p,.foot,.nota{font-size:13px;color:var(--muted);margin-top:4px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h2{font:600 15px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.foot,.nota{font-size:13px;color:var(--muted);margin-top:4px}
 .ext{color:var(--link);font-size:13px;font-weight:600}
-#puertos{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
 button,select,input{border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:9px 12px;min-width:0}
 button:hover,select:hover{border-color:var(--muted)}
-#puertos button{font-weight:500;border-radius:22px;font-size:13px;padding:7px 13px}
-#puertos button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-#puertos span{font-size:12px;margin-left:7px;opacity:.84}
 #resumen{display:grid;grid-template-columns:repeat(4,1fr);border-radius:12px;overflow:hidden;background:var(--navy);color:white;padding:16px 0;margin-block:15px}
 #resumen div{padding:2px 21px;border-right:1px solid #ffffff35;display:flex;flex-direction:column;gap:4px}
 #resumen div:last-child{border:0}
@@ -40,7 +64,7 @@ button:hover,select:hover{border-color:var(--muted)}
 #resumen div:nth-child(2) b{color:#89e0ce}#resumen div:nth-child(3) b{color:#ffb486}
 #resumen small{color:#d0e1eb;font-size:13px}
 .panel{background:var(--paper);border-radius:12px;border:1px solid var(--line);overflow:hidden}
-.filtros{display:grid;grid-template-columns:1.6fr 1fr 1fr auto;align-items:end;gap:10px;padding:14px}
+.filtros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px;padding:14px}
 label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:12px;font-weight:600}
 input,select{font-size:14px;font-weight:400;width:100%;color:var(--ink);height:42px}
 #limpiar{font-size:13px;background:var(--soft);height:42px;font-weight:600}
@@ -69,8 +93,11 @@ summary{font-weight:600;font-size:15px}
 #fuentes div{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px;display:grid;gap:5px;font-size:12px;color:var(--muted)}
 #fuentes a{font-size:14px;font-weight:600}
 [hidden]{display:none!important}
+@media(min-width:901px){
+  .panel{overflow:clip}
+  th{position:sticky;top:var(--alto-cabecera,0px);z-index:2;box-shadow:0 1px var(--line)}
+}
 @media(max-width:900px){
-.filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.buscar{grid-column:1/-1}
 #resumen div{padding-inline:12px}
 #resumen small{font-size:12px}
 table,tbody{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
@@ -85,14 +112,27 @@ td:nth-child(7) small{margin:0}
 td time{font-size:14px}td time span{display:inline;margin-left:4px}
 }
 @media(max-width:660px){
-  #hora{order:3;width:100%}.top{gap:8px}h1{font-size:23px}
+  .top .wrap,.brand{gap:8px}
+  .top .wrap{padding-block:10px}
+  .brand{align-items:center}
+  .brand h1{font-size:clamp(16px,4.95vw,23px)}
+  .paises a{padding:4px 8px;font-size:12px}
+  .stamp{width:100%;font-size:11px}
+  .search input{padding-block:9px}
+  .filters,#puertos,.plazos{gap:6px}
+  .chip{font-size:12px;padding:6px 9px}
+  .sep{display:none}
+  #puertos{width:100%}
+  .plazos{flex-wrap:nowrap}
+  #nota-imo{left:0;right:auto}
+  .info-imo{position:static}
+  .filters{position:relative}
+  @media(min-width:410px){#nota-imo{left:auto;right:0}}
   #resumen{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px}
   #resumen div:nth-child(even){border:0}
   #resumen b{font-size:28px}#resumen div{gap:1px}
   .filtros{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px}
   #limpiar{grid-column:1/-1;height:36px;padding:6px}
-  #puertos button{font-size:12px;padding:6px 9px}
-  #puertos{gap:5px}nav a{padding-inline:11px}
   .intro{gap:4px}main{padding-top:14px}
   #pieTabla{font-size:12px}
   td time span{display:block;margin:0}
@@ -100,22 +140,49 @@ td time{font-size:14px}td time span{display:inline;margin-left:4px}
 </style>
 </head>
 <body>
-<header><div class="wrap top">
-  <h1>Martiline <span>Monitor Puertos</span></h1>
-  <nav aria-label="País"><a href="./">Chile</a><a href="peru.html" aria-current="page">Perú</a></nav>
-  <div id="hora">Hora de Perú · UTC−5</div>
-</div></header>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>Martiline <span>Monitor Puertos</span></h1>
+      <nav class="paises" aria-label="País"><a href="./" lang="es-CL">Chile</a><a href="peru.html" aria-current="page">Perú</a></nav>
+      <div class="stamp"><span id="hora">Hora de Perú</span><span id="actualizacion" role="status">Cargando datos…</span></div>
+    </div>
+    <label class="search" for="buscar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="buscar" type="search" placeholder="Buscar nave, terminal, sitio, viaje o DUE…" autocomplete="off" aria-label="Buscar nave, terminal, sitio, viaje o DUE">
+    </label>
+    <div class="filters" role="group" aria-label="Filtros">
+      <div id="puertos" role="group" aria-label="Puertos">
+        <button class="chip" type="button" data-p="" aria-pressed="true">Todos los puertos</button>
+        <div id="directos"></div>
+        <label class="chip selector-puerto" id="selector-puerto">
+          <span id="nombre-puerto" aria-hidden="true">Más puertos</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+          <select id="lista-puertos" aria-label="Elegir puerto y ver cantidades"></select>
+        </label>
+      </div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="plazos" role="group" aria-label="Períodos rápidos">
+        <button class="chip" type="button" id="s-act" data-periodo="7" aria-pressed="true">Activas y próximas 7 días</button>
+        <button class="chip" type="button" id="s-all" data-periodo="30" aria-pressed="false">Ver todo</button>
+      </div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="info-imo">
+        <button class="chip imo" type="button" id="f-imo" aria-pressed="false" aria-disabled="true" aria-describedby="nota-imo">Solo con IMO</button>
+        <div id="nota-imo" role="tooltip">Las fuentes de Perú no detallan las unidades de carga peligrosa (IMO).</div>
+      </div>
+    </div>
+  </div>
+</header>
 <main class="wrap">
   <div class="intro">
-    <div><h2>Escalas en Perú</h2><p id="actualizacion" role="status">Consultando la última programación…</p></div>
+    <h2>Escalas en Perú</h2>
     <a class="ext" href="https://www.dicapi.mil.pe/estado-de-puertos" rel="noopener noreferrer" target="_blank">Aperturas y cierres oficiales · DICAPI ↗</a>
   </div>
-  <div id="puertos" role="group" aria-label="Puertos"></div>
   <div id="aviso" class="aviso-panel" role="status" hidden></div>
   <div id="resumen" aria-label="Resumen de la selección"></div>
   <section class="panel" aria-label="Programación de naves">
     <div class="filtros">
-      <label class="buscar">Buscar<input type="search" id="buscar" placeholder="Nave, terminal, viaje, muelle o DUE" autocomplete="off"></label>
       <label>Mostrar<select id="tipo"><option value="todas">Todas las escalas</option><option value="atraque">Con atraque</option><option value="sitio">Con muelle</option><option value="zarpe">Con zarpe</option><option value="corte">Con cierre de carga</option></select></label>
       <label>Período<select id="periodo"><option value="7">Próximos 7 días</option><option value="hoy">Hoy en Perú</option><option value="2">Próximas 48 h</option><option value="30">Ver todo</option></select></label>
       <button id="limpiar" type="button">Restablecer</button>
@@ -149,7 +216,7 @@ const hora=s=>fecha(s)+' '+s.slice(11,16);
 const tiempo=s=>s?'<time datetime="'+esc(s)+'">'+esc(s.slice(11,16))+'<span>'+esc(fecha(s))+'</span></time>':'—';
 const enlace=k=>'<a href="'+fuentes[k][1]+'" target="_blank" rel="noopener noreferrer">'+fuentes[k][0]+' ↗</a>';
 const principales=['Callao','Chancay','Paita','Pisco','Matarani','Ilo','Salaverry'];
-let puerto='',limite=25,datos=null;
+let puerto='',limite=25,datos=null,soloIMO=false;
 const referencia=n=>n.etb||n.eta||n.etd;
 function vigente(s,ahora){
   const edad=ahora-Date.parse(s?.generado);
@@ -170,16 +237,19 @@ function escalas(data,ahora){
   // Cruzar solo coincidencias unívocas, cercanas y del mismo terminal.
   const independientes=registros.filter(n=>n.origen!=='vuce');
   const nacionales=registros.filter(n=>n.origen==='vuce');
-  const terminal={dp:/dp world/,par:/paracas|san martin|tpgsm/,sal:/salaverry|^sti\b/,ilo:/enapu/};
+  const terminal={dp:/dp world/,par:/paracas|san martin|tpgsm|^tpp s\.?a\.?$/,sal:/salaverry|^sti\b/,ilo:/enapu/};
   function mismoTerminal(t,v){
     return t.puerto===v.puerto&&normal(t.nave)===normal(v.nave)&&terminal[t.origen]?.test(normal(v.terminal));
   }
   function coincide(t,v){
     if(!mismoTerminal(t,v))return false;
     const comunes=['etd','eta','etb'].filter(k=>t[k]&&v[k]);
-    if(!comunes.length)return false;
+    // Cuando DP World solo informa ETB y la VUCE solo ETA, el arribo
+    // debe preceder al atraque y caer dentro de las 24 horas previas.
+    if(!comunes.length)return !!(t.etb&&v.eta&&t.etb>=v.eta&&Date.parse(t.etb)-Date.parse(v.eta)<=24*H);
     return comunes.every(k=>Math.abs(Date.parse(t[k])-Date.parse(v[k]))<=24*H);
   }
+  const pares=[['etd','Zarpe'],['etb','Atraque'],['eta','Arribo']];
   const usados=new Set();
   for(const t of independientes){
     const posibles=nacionales.filter(v=>coincide(t,v));
@@ -188,6 +258,8 @@ function escalas(data,ahora){
     if(independientes.filter(n=>coincide(n,v)).length!==1)continue;
     const eta=t.eta||v.eta,etb=t.etb||v.etb,etd=t.etd||v.etd;
     if((eta&&etd&&eta>=etd)||(etb&&etd&&etb>=etd)||(eta&&etb&&eta>etb))continue;
+    const diferencias=pares.filter(([x])=>t[x]&&v[x]&&t[x]!==v[x]);
+    if(diferencias.length)t.diferencia=diferencias.map(([x,nombre])=>nombre+' según VUCE · '+hora(v[x])).join(' / ');
     Object.assign(t,{due:v.due,eta,etb,etd,cruce:v.consulta});
     usados.add(v);
   }
@@ -195,9 +267,14 @@ function escalas(data,ahora){
   for(const v of separados){
     for(const t of independientes){
       if(!mismoTerminal(t,v))continue;
-      const pares=[['etd','Zarpe'],['etb','Atraque'],['eta','Arribo']];
       const k=pares.find(([x])=>t[x]&&v[x]&&t[x]!==v[x]&&Math.abs(Date.parse(t[x])-Date.parse(v[x]))<=72*H);
-      if(!k)continue;
+      if(!k){
+        if(t.etb&&v.eta&&Math.abs(Date.parse(t.etb)-Date.parse(v.eta))<=72*H){
+          t.diferencia='Arribo según VUCE · '+hora(v.eta);
+          v.diferencia='Atraque según '+fuentes[t.origen][0]+' · '+hora(t.etb);
+        }
+        continue;
+      }
       const [x,nombre]=k;
       t.diferencia=nombre+' según VUCE · '+hora(v[x]);
       v.diferencia=nombre+' según '+fuentes[t.origen][0]+' · '+hora(t[x]);
@@ -232,30 +309,42 @@ function fila(n,ahora){
     '<td data-label="Fuente">'+enlace(n.origen)+'<small>'+esc(hora(n.consulta))+'</small>'+
     (n.cruce?'<small>'+enlace('vuce')+' · '+esc(hora(n.cruce))+'</small>':'')+'</td></tr>';
 }
+// Como en Chile, IMO identifica unidades de carga peligrosa, no el número de la nave.
+function cargaIMO(n){
+  const campos=[n.descarga?.imo,n.embarque?.imo].filter(x=>Number.isInteger(x)&&x>=0);
+  return campos.length?campos.reduce((a,b)=>a+b,0):null;
+}
+function coincideBusqueda(n,q){
+  return !q||normal([n.nave,n.puerto,n.terminal,n.agencia,n.sitio?'muelle '+n.sitio+' sitio '+n.sitio:'',
+    n.viaje,n.entrada,n.linea,n.due,n.servicio,n.tipo,n.operacion].join(' ')).includes(q);
+}
 function render(){
   const ahora=Date.now(),q=normal($('buscar').value),tipo=$('tipo').value,periodo=$('periodo').value;
   const activos=escalas(datos,ahora),f=datos?.fuentes||{};
   const claves=Object.keys(fuentes),aptas=claves.filter(k=>vigente(f[k],ahora)&&!f[k].respaldo&&!f[k].parcial);
   const grupo=[...new Set([...principales,...activos.map(n=>n.puerto)])];
   if(puerto&&!grupo.includes(puerto))grupo.push(puerto);
-  $('hora').textContent='Hora de Perú · '+new Date(ahora).toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour12:false,hour:'2-digit',minute:'2-digit'})+' · UTC−5';
-  $('actualizacion').textContent=datos?.generado?'Última revisión '+hora(datos.generado)+' · '+aptas.length+' de '+claves.length+' fuentes actualizadas':'Sin captura disponible';
+  $('hora').textContent='Perú '+new Date(ahora).toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour12:false,hour:'2-digit',minute:'2-digit'})+' ·';
+  $('actualizacion').textContent=datos?.generado?'Revisión '+hora(datos.generado)+' · '+aptas.length+'/'+claves.length+' fuentes al día':'Sin captura disponible';
+  for(const b of document.querySelectorAll('[data-periodo]'))b.setAttribute('aria-pressed',String(b.dataset.periodo===periodo));
+  const hayIMO=activos.some(n=>cargaIMO(n)!==null);
+  if(!hayIMO)soloIMO=false;
+  $('f-imo').setAttribute('aria-disabled',String(!hayIMO));
+  $('f-imo').setAttribute('aria-pressed',String(soloIMO));
+  $('nota-imo').hidden=hayIMO;
+  if(hayIMO)$('f-imo').removeAttribute('aria-describedby');
+  else $('f-imo').setAttribute('aria-describedby','nota-imo');
   const busqueda=activos.filter(n=>{
+    if(soloIMO&&!(cargaIMO(n)>0))return false;
     if(tipo==='atraque'&&!n.etb||tipo==='sitio'&&!n.sitio||tipo==='zarpe'&&!n.etd||tipo==='corte'&&!(n.seca||n.reefer))return false;
     const inicio=Date.parse(referencia(n));
     if(periodo==='hoy'?referencia(n).slice(0,10)>hoy(ahora):inicio>ahora+Number(periodo)*DIA)return false;
-    return !q||normal([n.nave,n.puerto,n.terminal,n.sitio?'muelle '+n.sitio:'',n.viaje,n.entrada,n.linea,n.due,n.servicio,n.tipo,n.operacion].join(' ')).includes(q);
+    return coincideBusqueda(n,q);
   });
-  const rango=['',...grupo.filter(p=>principales.includes(p)||p===puerto||activos.some(n=>n.puerto===p))];
-  const botones=rango.map(p=>{
-    const c=busqueda.filter(n=>!p||n.puerto===p).length;
-    const sinDatos=p&&!activos.some(n=>n.puerto===p);
-    return '<button type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===puerto)+'">'+esc(p||'Todos')+'<span>'+(sinDatos?'—':c)+'</span></button>';
-  }).join('');
-  if($('puertos').innerHTML!==botones)$('puertos').innerHTML=botones;
+  mostrarPuertos(grupo,busqueda,activos);
   const seleccion=busqueda.filter(n=>!puerto||puerto===n.puerto);
   const despues=(t,h)=>Date.parse(t)>ahora && Date.parse(t)<=ahora+h*H;
-  const metricas=[['Escalas verificadas',seleccion.length],['Con hora de atraque',seleccion.filter(n=>n.etb).length],['Arribos en 48 h',seleccion.filter(n=>despues(n.eta,48)).length],['Zarpes en 24 h',seleccion.filter(n=>despues(n.etd,24)).length]];
+  const metricas=[['Registros vigentes',seleccion.length],['Con hora de atraque',seleccion.filter(n=>n.etb).length],['Arribos en 48 h',seleccion.filter(n=>despues(n.eta,48)).length],['Zarpes en 24 h',seleccion.filter(n=>despues(n.etd,24)).length]];
   $('resumen').innerHTML=metricas.map(([t,n])=>'<div><small>'+t+'</small><b>'+n+'</b></div>').join('');
   const pendientes=claves.filter(k=>!aptas.includes(k));
   $('aviso').hidden=!pendientes.length;
@@ -266,7 +355,7 @@ function render(){
   $('vacio').hidden=seleccion.length>0;
   $('vacio').textContent=activos.length?'Sin escalas verificadas para esta selección. Prueba otro período o revisa las fuentes.':'No se pudieron verificar escalas vigentes. Revisa las fuentes al pie del panel.';
   $('filas').innerHTML=seleccion.slice(0,limite).map(n=>fila(n,ahora)).join('');
-  $('cuenta').textContent=Math.min(limite,seleccion.length)+' de '+seleccion.length+' escalas';
+  $('cuenta').textContent=Math.min(limite,seleccion.length)+' de '+seleccion.length+' registros';
   $('mas').hidden=seleccion.length<=limite;
   $('fuentes').innerHTML=claves.map(k=>{
     const s=f[k],ok=vigente(s,ahora);
@@ -274,6 +363,33 @@ function render(){
     return '<div>'+enlace(k)+'<span>'+esc(fuentes[k][2])+'</span><span>'+esc(estado)+(ok&&s.publicacion?' · Edición '+esc(fecha(s.publicacion)):'')+'</span></div>';
   }).join('');
 }
+// Los accesos frecuentes se adaptan al ancho. El selector conserva todos los puertos y sus cantidades.
+const anchos=[[1190,7],[1020,4],[900,2],[750,1]].map(([w,n])=>[matchMedia('(min-width:'+w+'px)'),n]);
+function mostrarPuertos(grupo,busqueda,activos){
+  const cuantos=anchos.find(([m])=>m.matches)?.[1]||0;
+  const accesos=principales.slice(0,cuantos);
+  const cantidad=p=>p&&!activos.some(n=>n.puerto===p)?'—':busqueda.filter(n=>!p||n.puerto===p).length;
+  const titulo=p=>(p||'Todos los puertos')+' · '+cantidad(p);
+  if($('directos').childElementCount!==cuantos){
+    $('directos').innerHTML=accesos.map(p=>'<button type="button" class="chip" data-p="'+esc(p)+'">'+esc(p)+'</button>').join('');
+  }
+  for(const b of $('puertos').querySelectorAll('[data-p]')){
+    b.setAttribute('aria-pressed',String(b.dataset.p===puerto));
+    b.title=titulo(b.dataset.p);
+  }
+  const lista=$('lista-puertos');
+  const opciones=['',...grupo].map(p=>'<option value="'+esc(p)+'">'+esc(titulo(p))+'</option>').join('');
+  if(lista.innerHTML!==opciones)lista.innerHTML=opciones;
+  lista.value=puerto;
+  const otro=!!puerto&&!accesos.includes(puerto);
+  $('nombre-puerto').textContent=otro?puerto:(cuantos?'Más puertos':'Elegir puerto');
+  $('selector-puerto').classList.toggle('activa',otro);
+}
+for(const [m] of anchos)m.addEventListener('change',render);
+const cabecera=document.querySelector('header.top');
+new ResizeObserver(()=>{
+  document.documentElement.style.setProperty('--alto-cabecera',cabecera.offsetHeight+'px');
+}).observe(cabecera);
 function filtrar(){limite=25;render();}
 function fijarPuerto(p){
   puerto=p;
@@ -281,13 +397,23 @@ function fijarPuerto(p){
   filtrar();
 }
 $('puertos').addEventListener('click',e=>{
-  const b=e.target.closest('button');
+  const b=e.target.closest('button[data-p]');
   if(b)fijarPuerto(b.dataset.p);
+});
+$('lista-puertos').addEventListener('change',e=>fijarPuerto(e.target.value));
+for(const b of document.querySelectorAll('[data-periodo]'))b.addEventListener('click',()=>{
+  $('periodo').value=b.dataset.periodo;
+  filtrar();
+});
+$('f-imo').addEventListener('click',e=>{
+  if(e.currentTarget.getAttribute('aria-disabled')==='true'){e.currentTarget.focus();return;}
+  soloIMO=!soloIMO;
+  filtrar();
 });
 $('buscar').addEventListener('input',filtrar);
 for(const k of ['tipo','periodo'])$(k).addEventListener('change',filtrar);
 $('limpiar').addEventListener('click',()=>{
-  $('buscar').value='';$('tipo').value='todas';$('periodo').value='7';fijarPuerto('');
+  soloIMO=false;$('buscar').value='';$('tipo').value='todas';$('periodo').value='7';fijarPuerto('');
 });
 $('mas').addEventListener('click',()=>{limite+=25;render();});
 async function actualizar(){

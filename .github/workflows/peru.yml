@@ -1,52 +1,28 @@
-name: Validación de puertos de Perú
+name: Validación de encabezados de Perú
 on:
   push:
     branches: [automatizar-puertos-peru]
 permissions:
   contents: read
 jobs:
-  lectura:
+  vista:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           package-manager-cache: false
-      - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Comprobar integridad de las columnas del informe nacional
+      - name: Probar con la misma programación publicada y sin consultar los puertos
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("scripts/peru.mjs")
-          s=p.read_text().replace("return tablaInforme(hoja,tipo,desde,hasta);", """console.log('Dimensiones del informe',tipo,hoja.length,hoja.slice(0,4).map(r=>r.slice(0,4)));
-              console.log('Patrones de códigos',tipo,JSON.stringify(Object.entries(Object.groupBy(hoja.slice(4),r=>r[0].slice(0,3))).map(([k,rs])=>[k,rs.length])));
-              console.log('Comprobar rango',hoja.slice(4).filter(f=>f[2].slice(0,10)<desde||f[2].slice(0,10)>hasta).slice(0,3).map(f=>f[2]));
-              return tablaInforme(hoja,tipo,desde,hasta);""").replace("if(excel.length-1!==pg.total)", "console.log('Cuenta de datos',tipo,excel.length-1,pg.total); if(excel.length-1!==pg.total)")
-          p.write_text(s)
-          PY
-      - name: Preparar la lectura segura de las juntas de puerto
-        run: |
-          if ! command -v pdftotext >/dev/null; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-          fi
-      - name: Validar y leer las fuentes públicas
-        run: |
-          node --test
-          node scripts/peru.mjs
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          const d=JSON.parse(fs.readFileSync('data/peru.json'));
-          for(const [k,s] of Object.entries(d.fuentes)){
-            const p=Object.groupBy(s.registros,n=>n.puerto);
-            console.log(k,JSON.stringify(Object.entries(p).map(([nombre,rs])=>[nombre,rs.length,rs.filter(n=>n.etb).length,rs.filter(n=>n.etd).length])));
-            console.log('Muestra',k,JSON.stringify(s.registros.slice(0,2)).slice(0,650));
-          }
-          JS
-      - name: Comprobar filtros, horarios y navegación de ambos países
+          git show e2e06a05bf5a3273ff8a142b2fbac33ea215c0d7:data/peru.json > data/peru.json
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
+          node --test tests/panel-peru.test.mjs
+      - name: Verificar encabezados y controles en Chrome
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
@@ -54,59 +30,82 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({channel:'chrome',chromiumSandbox:true});
           const d=JSON.parse(fs.readFileSync('data/peru.json'));
-          for (const width of [1366,390,320]){
-            const p=await b.newPage({timezoneId:'America/Santiago',viewport:{width,height:900}});
+          const fecha=new Date(d.generado);
+          for(const width of [1366,1200,1050,900,768,660,390,360,320]){
+            const p=await b.newPage({timezoneId:'America/Santiago',locale:'es-CL',viewport:{width,height:850},colorScheme:width===390?'dark':'light'});
             const errores=[];p.on('pageerror',e=>errores.push(e.message));
-            p.setDefaultTimeout(7000);
-            await p.clock.setFixedTime(new Date(d.generado));
+            p.setDefaultTimeout(6500);
+            await p.clock.setFixedTime(fecha);
             await p.route('**/*',route=>{
               const u=new URL(route.request().url());
+              if(['fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return route.continue();
               if(u.hostname!=='localhost')return route.abort();
               const path=u.pathname==='/'?'index.html':u.pathname.slice(1);
               return fs.existsSync(path)?route.fulfill({path}):route.fulfill({status:404});
             });
             const el=s=>p.locator(s);
-            await p.goto('http://localhost/#valparaiso');
-            await el('#escalas-tps').waitFor();
+            const tamano=async()=>p.evaluate(async()=>{
+              await document.fonts.ready;
+              const metricas=['.top','.search input','.filters'].map(s=>{
+                const r=document.querySelector(s).getBoundingClientRect();
+                return [r.x,r.y,r.width,r.height].map(Math.round);
+              });
+              return [...metricas,document.documentElement.scrollWidth,document.fonts.check('500 13px "IBM Plex Sans"')];
+            });
+            await p.goto('http://localhost/');
+            const chile=await tamano();
             await el('nav a').filter({hasText:'Perú'}).click();
             await el('#filas tr').first().waitFor();
-            const total=await el('#cuenta').innerText();
-            console.log('Panel',width,total,await el('#puertos').innerText(),errores);
-            const ancho=()=>p.evaluate(()=>document.documentElement.scrollWidth);
-            assert(await ancho()<=width);
-            assert((await el('#hora').innerText()).includes('Perú'));
-            const nave=await el('#filas strong').first().innerText();
-            await el('#buscar').fill(nave);
-            assert(await el('#filas tr').count()>0);
-            await el('#buscar').fill('SIN_RESULTADO_ABC');
-            assert(await el('#vacio').isVisible());
-            await el('#limpiar').click();
-            for(const puerto of ['Callao','Chancay','Paita','Pisco','Matarani','Ilo','Salaverry']){
-              await el('[data-p="'+puerto+'"]').click();
-              const visibles=await el('#filas td:nth-child(2) strong').allInnerTexts();
-              assert(visibles.every(t=>t===puerto));
-              assert(await ancho()<=width);
+            const peru=await tamano();
+            console.log('Anchos',width,'Chile',JSON.stringify(chile),'Perú',JSON.stringify(peru));
+            assert(peru[3]<=width);
+            if(width>=1190){
+              assert.deepEqual(chile[1],peru[1]);
+              assert.equal(chile[2][1],peru[2][1]);
             }
+            assert(await el('#lista-puertos option').count()>=17);
+            const v=await el('#resumen b').first().textContent();
+            await el('#s-all').click();
+            assert.equal(await el('#periodo').inputValue(),'30');
+            assert(Number(await el('#resumen b').first().textContent())>Number(v));
+            await el('#periodo').selectOption('hoy');
+            assert.equal(await el('[data-periodo][aria-pressed=true]').count(),0);
+            await el('#s-act').click();
+            assert.equal(await el('#periodo').inputValue(),'7');
+            assert.equal(await el('#resumen b').first().textContent(),v);
+            if(width>=1190)await el('[data-p="Chancay"]').click();
+            else await el('#lista-puertos').selectOption('Chancay');
+            assert.equal(await el('#filas tr').count(),11);
+            assert(p.url().endsWith('#chancay'));
+            await el('#lista-puertos').selectOption('Yurimaguas');
+            assert.equal(await el('#nombre-puerto').innerText(),'Yurimaguas');
+            assert.equal(await el('#filas tr').count(),18);
+            await el('[data-p=""]').click();
+            await el('#buscar').fill('sitio 1-a');
+            assert.equal(await el('#filas tr').count(),1);
+            assert.match(await el('#filas').innerText(),/NORDIC LUEBECK/);
             await el('#limpiar').click();
-            await el('#tipo').selectOption('atraque');
-            assert((await el('#filas td:nth-child(5)').allInnerTexts()).every(v=>v!=='—'));
-            await el('#periodo').selectOption('30');
-            await el('#limpiar').click();
-            if(await el('#mas').isVisible()){await el('#mas').click();assert(await el('#filas tr').count()>25);}
-            await p.clock.setFixedTime(new Date(Date.parse(d.generado)+28*3600000));
-            await el('#limpiar').click();
-            assert.equal(await el('#filas tr').count(),0);
-            await el('nav a').filter({hasText:'Chile'}).click();
-            await el('#p-vap').click();
-            await el('#respaldo').waitFor();
+            assert.equal(await el('#buscar').inputValue(),'');
+            assert.equal(await el('#f-imo').getAttribute('aria-disabled'),'true');
+            await el('#f-imo').focus();
+            assert(await el('#nota-imo').isVisible());
+            const tip=await el('#nota-imo').boundingBox();
+            console.log('Tooltip',width,Math.round(tip.x),Math.round(tip.x+tip.width));
+            await el('#buscar').focus();
+            await p.mouse.move(1,1);
+            await p.evaluate(()=>window.scrollTo(0,820));
+            const top=await el('header.top').boundingBox();
+            assert.equal(top.y,0);
+            if(width>900){
+              const th=await el('th').first().boundingBox();
+              console.log('Tabla',width,top.height,th.y);
+              assert(Math.abs(top.height-th.y)<2);
+            }
+            await p.goto('http://localhost/peru.html#paita');
+            await el('#filas tr').first().waitFor();
+            assert.equal(await el('#lista-puertos').inputValue(),'Paita');
             assert.deepEqual(errores,[]);
             await p.close();
           }
           await b.close();
           JS
-      - name: Guardar la captura validada del panel de Perú
-        uses: actions/upload-artifact@v4
-        with:
-          name: escalas-peru
-          path: data/peru.json
-          retention-days: 1
