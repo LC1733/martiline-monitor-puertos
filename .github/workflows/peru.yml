@@ -17,7 +17,7 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock --no-save playwright-core@1.58.2
-      - name: Comprobar las dos tablas de VUCE con el período de esta semana
+      - name: Revisar movimientos nacionales luego de la carga inicial de VUCE
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
@@ -33,30 +33,35 @@ jobs:
            if(!r?.ok()){console.log(k,'no disponible',r?.status());return}
            await p.waitForLoadState('networkidle',{timeout:5000}).catch(()=>{});
            if(k==='vuce'){
+             const tabla=async()=>p.evaluate(()=>[...document.querySelectorAll('table')].map(t=>[t.rows.length,...[...t.rows].slice(0,3).map(r=>[...r.cells].map(c=>c.innerText)),[...t.rows[t.rows.length-1].cells].map(c=>c.innerText)]).slice(0,3));
+             await p.locator('table tbody tr').first().waitFor({timeout:17000}).catch(()=>{});
+             await p.waitForLoadState('networkidle',{timeout:6500}).catch(()=>{});
+             console.log('inicial',JSON.stringify(await tabla()).slice(0,980));
+             console.log('inicio',(await read(p)).slice(-840));
              let sel=p.locator('select:visible');
              if(await sel.count()<2)await p.getByText('Filtros',{exact:true}).first().click();
-             const puertos=sel.filter({hasText:'TODOS LOS PUERTOS'}).first();
-             await puertos.locator('option').filter({hasText:'CHANCAY'}).first().waitFor({state:'attached',timeout:22000});
-             console.log('Controles',JSON.stringify(await visible(p)).slice(0,1300));
-             const op=sel.filter({hasText:'SELECCIONE'}).first();
-             if(await op.locator('option').count()===1)await puertos.selectOption({label:'PE - CHANCAY'});
-             console.log('op',await op.locator('option').allInnerTexts());
-             await op.selectOption({label:'Programación de Arribo y Zarpe'});
-             console.log('Filtros iniciales',JSON.stringify(await visible(p)).slice(0,1350));
+             const puertos=sel.filter({hasText:'TODOS LOS PUERTOS'}).first(),op=sel.filter({hasText:'SELECCIONE'}).first();
+             await puertos.locator('option').filter({hasText:'CHANCAY'}).first().waitFor({state:'attached',timeout:11000});
+             const filtros=async()=>console.log('FILTROS',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('select,input')].filter(e=>e.getClientRects().length).map(e=>[e.localName,e.type,e.placeholder,e.selectedOptions?.[0]?.innerText,e.checked,e.disabled,e.readOnly,e.value,e.options?.length]))).slice(0,750));
+             await filtros();console.log('op',JSON.stringify(await op.locator('option').allInnerTexts()));
+             if(await op.locator('option').count()<=1){await op.focus?.(); await op.locator('option').nth(1).waitFor({state:'attached',timeout:5000}).catch(()=>{})}
+             if(await op.locator('option').count()>1)await op.selectOption({index:1});
+             await puertos.selectOption({index:0}); await filtros();
+             const check=p.locator('input[type=checkbox]').first();
+             if(await check.isChecked())await check.uncheck({timeout:3000}).catch(()=>{});
              const fechas=p.getByPlaceholder('dd/mm/aaaa');
              for(const [i,d] of [[0,'18/12/2026'],[1,'23/12/2026']]){
               try{await fechas.nth(i).fill(d,{timeout:2200});await fechas.nth(i).press('Tab',{timeout:2100})}catch{}
              }
-             console.log('Filtros final',JSON.stringify(await visible(p)).slice(0,1330));
+             await filtros();
              const boton=p.getByText('Filtrar',{exact:true}).first();
              if(await boton.isEnabled())await boton.click();
              await p.waitForLoadState('networkidle',{timeout:11000}).catch(()=>{});
              await p.locator('tbody tr').first().waitFor({timeout:6500}).catch(()=>{});
              console.log('ARRIBO',(await read(p)).slice(0,1280));
-             const tabla=async()=>p.evaluate(()=>[...document.querySelectorAll('table')].map(t=>[t.rows.length,...[...t.rows].slice(0,4).map(r=>[...r.cells].map(c=>c.innerText)),[...t.rows[t.rows.length-1].cells].map(c=>c.innerText)]).slice(0,3));
              console.log('TABLA-A',JSON.stringify(await tabla()).slice(0,1300));
              console.log('TOTAL',(await read(p)).slice(-380));
-             await p.getByText('ZARPE',{exact:true}).first().click({timeout:5000});
+             if(await boton.isVisible())await p.getByText('close',{exact:true}).first().click({timeout:3200}).catch(()=>{});await p.getByText('ZARPE',{exact:true}).first().click({timeout:5000});
              await p.waitForLoadState('networkidle',{timeout:7000}).catch(()=>{});
              console.log('ZARPES',(await read(p)).slice(0,780)); console.log('TABLA-Z',JSON.stringify(await tabla()).slice(0,1150));
            }
