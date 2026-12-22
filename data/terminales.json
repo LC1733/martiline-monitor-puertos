@@ -1,9 +1,9 @@
 {
   "tpv": {
-    "generado": "2026-12-21T16:22:00-03:00",
+    "generado": "2026-12-22T12:23:00-03:00",
     "publicacion": "2026-12-21T11:45:00-03:00",
-    "desde": "2026-12-21T00:00:00-03:00",
-    "hasta": "2026-12-30T23:59:00-03:00",
+    "desde": "2026-12-22T00:00:00-03:00",
+    "hasta": "2026-12-31T23:59:00-03:00",
     "registros": [
       {
         "nave": "ANTONIO",
@@ -43,7 +43,7 @@
     ]
   },
   "tps": {
-    "generado": "2026-12-21T16:22:00-03:00",
+    "generado": "2026-12-22T12:23:00-03:00",
     "registros": [
       {
         "tipo": "Seca",
@@ -131,6 +131,20 @@
       },
       {
         "tipo": "Seca",
+        "nave": "EVER LOADING V.0808-077W",
+        "rotacion": "26-0380",
+        "inicio": "2026-12-24T08:00:00-03:00",
+        "fin": "2026-12-28T21:00:00-03:00"
+      },
+      {
+        "tipo": "Reefer",
+        "nave": "EVER LOADING V.0808-077W",
+        "rotacion": "26-0380",
+        "inicio": "2026-12-24T08:00:00-03:00",
+        "fin": "2026-12-28T21:00:00-03:00"
+      },
+      {
+        "tipo": "Seca",
         "nave": "MAERSK BAYETE V.652N",
         "rotacion": "26-0418",
         "inicio": "2026-12-24T08:00:00-03:00",
@@ -149,6 +163,11 @@
         "nave": "EVER FEAT",
         "viaje": "0807-034W",
         "rotacion": "26-0379"
+      },
+      {
+        "nave": "EVER LOADING",
+        "viaje": "0808-077W",
+        "rotacion": "26-0380"
       },
       {
         "nave": "MAERSK BATUR",
@@ -173,8 +192,8 @@
     ]
   },
   "msc": {
-    "generado": "2026-12-21T16:22:00-03:00",
-    "modificado": "2026-12-21T17:51:14.000Z",
+    "generado": "2026-12-22T12:23:00-03:00",
+    "modificado": "2026-12-21T20:52:01.000Z",
     "registros": [
       {
         "nave": "MSC MUGE",
@@ -193,7 +212,7 @@
     ]
   },
   "cruceros": {
-    "generado": "2026-12-21T16:22:00-03:00",
+    "generado": "2026-12-22T12:23:00-03:00",
     "registros": [
       {
         "nave": "Majestic Princess",
@@ -208,11 +227,11 @@
     ]
   },
   "sitios": {
-    "generado": "2026-12-21T16:22:00-03:00",
+    "generado": "2026-12-22T12:23:00-03:00",
     "registros": []
   },
   "yang": {
-    "generado": "2026-12-21T16:22:00-03:00",
+    "generado": "2026-12-22T12:24:00-03:00",
     "registros": [
       {
         "nave": "EVER FEAT",
