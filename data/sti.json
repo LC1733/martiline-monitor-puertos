@@ -1,62 +1,18 @@
 {
- "generado": "2026-12-22T16:44:00-03:00",
+ "generado": "2026-12-23T14:42:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Lunes 21 Diciembre 2026",
- "publicacion_fecha": "2026-12-21T00:00:00-03:00",
- "dolar": 1013.62,
+ "publicacion": "Miercoles 23 Diciembre 2026",
+ "publicacion_fecha": "2026-12-23T00:00:00-03:00",
+ "dolar": 1010.87,
  "naves": [
   {
    "puerto": "San Antonio",
    "terminal": "STI",
    "sitio": "1",
-   "nave": "JOEL SCHULTE",
-   "eta": "2026-12-20T06:00:00-03:00",
-   "atraque": "2026-12-20T06:00:00-03:00",
-   "inicio": "2026-12-20T08:00:00-03:00",
-   "termino": "2026-12-22T06:30:00-03:00",
-   "descarga": {
-    "total": 1157,
-    "reefer": 48,
-    "mty": 0,
-    "imo": 27
-   },
-   "embarque": {
-    "total": 1653,
-    "reefer": 637,
-    "mty": 0,
-    "imo": 887
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "MSC ORIANE",
-   "eta": "2026-12-20T15:00:00-03:00",
-   "atraque": "2026-12-20T15:00:00-03:00",
-   "inicio": "2026-12-20T15:30:00-03:00",
-   "termino": "2026-12-22T15:00:00-03:00",
-   "descarga": {
-    "total": 1152,
-    "reefer": 0,
-    "mty": 250,
-    "imo": 10
-   },
-   "embarque": {
-    "total": 613,
-    "reefer": 412,
-    "mty": 201,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
    "nave": "MAERSK EMDEN",
-   "eta": "2026-12-22T07:30:00-03:00",
-   "atraque": "2026-12-22T07:30:00-03:00",
-   "inicio": "2026-12-22T07:30:00-03:00",
+   "eta": "2026-12-22T23:30:00-03:00",
+   "atraque": "2026-12-22T23:30:00-03:00",
+   "inicio": "2026-12-23T01:00:00-03:00",
    "termino": "2026-12-24T16:00:00-03:00",
    "descarga": {
     "total": 1591,
@@ -75,22 +31,22 @@
    "puerto": "San Antonio",
    "terminal": "STI",
    "sitio": "2",
-   "nave": "POLAR COLOMBIA",
-   "eta": "2026-12-22T17:00:00-03:00",
-   "atraque": "2026-12-22T17:00:00-03:00",
-   "inicio": "2026-12-22T18:00:00-03:00",
-   "termino": "2026-12-24T05:00:00-03:00",
+   "nave": "SEASPAN EMISSARY",
+   "eta": "2026-12-25T13:00:00-03:00",
+   "atraque": "2026-12-25T13:00:00-03:00",
+   "inicio": "2026-12-25T15:30:00-03:00",
+   "termino": "2026-12-26T15:00:00-03:00",
    "descarga": {
-    "total": 883,
-    "reefer": 86,
-    "mty": 364,
-    "imo": 10
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
    },
    "embarque": {
-    "total": 582,
-    "reefer": 5,
-    "mty": 195,
-    "imo": 10
+    "total": 638,
+    "reefer": 11,
+    "mty": 150,
+    "imo": 13
    }
   }
  ]
