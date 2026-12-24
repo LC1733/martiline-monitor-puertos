@@ -1,6 +1,6 @@
 {
   "tpv": {
-    "generado": "2026-12-24T12:22:00-03:00",
+    "generado": "2026-12-24T16:21:00-03:00",
     "publicacion": "2026-12-22T14:45:00-03:00",
     "desde": "2026-12-24T00:00:00-03:00",
     "hasta": "2027-01-02T23:59:00-03:00",
@@ -36,7 +36,7 @@
     ]
   },
   "tps": {
-    "generado": "2026-12-24T12:22:00-03:00",
+    "generado": "2026-12-24T16:21:00-03:00",
     "registros": [
       {
         "tipo": "Reefer",
@@ -93,6 +93,34 @@
         "rotacion": "26-0418",
         "inicio": "2026-12-24T08:00:00-03:00",
         "fin": "2026-12-29T15:00:00-03:00"
+      },
+      {
+        "tipo": "Seca",
+        "nave": "ONE SAPPHIRE V.2644W",
+        "rotacion": "26-0373",
+        "inicio": "2026-12-27T08:00:00-03:00",
+        "fin": "2026-12-29T15:30:00-03:00"
+      },
+      {
+        "tipo": "Reefer",
+        "nave": "ONE SAPPHIRE V.2644W",
+        "rotacion": "26-0373",
+        "inicio": "2026-12-27T08:00:00-03:00",
+        "fin": "2026-12-30T08:00:00-03:00"
+      },
+      {
+        "tipo": "Seca",
+        "nave": "MSC LEILA V.NX653R",
+        "rotacion": "27-0019",
+        "inicio": "2026-12-26T08:00:00-03:00",
+        "fin": "2026-12-30T21:00:00-03:00"
+      },
+      {
+        "tipo": "Reefer",
+        "nave": "MSC LEILA V.NX653R",
+        "rotacion": "27-0019",
+        "inicio": "2026-12-28T08:00:00-03:00",
+        "fin": "2027-01-01T15:00:00-03:00"
       }
     ],
     "viajes": [
@@ -117,9 +145,19 @@
         "rotacion": "26-0418"
       },
       {
+        "nave": "MSC LEILA",
+        "viaje": "NX653R",
+        "rotacion": "27-0019"
+      },
+      {
         "nave": "MSC MUGE",
         "viaje": "NX652R",
         "rotacion": "26-0431"
+      },
+      {
+        "nave": "ONE SAPPHIRE",
+        "viaje": "2644W",
+        "rotacion": "26-0373"
       },
       {
         "nave": "ONE SINCERITY",
@@ -129,15 +167,29 @@
     ]
   },
   "msc": {
-    "generado": "2026-12-24T12:22:00-03:00",
-    "modificado": "2026-12-24T15:20:22.000Z",
+    "generado": "2026-12-24T16:21:00-03:00",
+    "modificado": "2026-12-24T16:18:51.000Z",
     "registros": [
+      {
+        "nave": "MSC LEILA",
+        "viaje": "NX653R",
+        "rotacion": "27-0019",
+        "etb": "2027-01-03",
+        "etd": "2027-01-04"
+      },
       {
         "nave": "MSC MUGE",
         "viaje": "NX652R",
         "rotacion": "26-0431",
         "etb": "2026-12-27",
         "etd": "2026-12-29"
+      },
+      {
+        "nave": "ONE SAPPHIRE",
+        "viaje": "2644W",
+        "rotacion": "26-0373",
+        "etb": "2027-01-01",
+        "etd": "2027-01-03"
       },
       {
         "nave": "ONE SINCERITY",
@@ -149,7 +201,7 @@
     ]
   },
   "cruceros": {
-    "generado": "2026-12-24T12:22:00-03:00",
+    "generado": "2026-12-24T16:21:00-03:00",
     "registros": [
       {
         "nave": "Oosterdam",
@@ -159,11 +211,11 @@
     ]
   },
   "sitios": {
-    "generado": "2026-12-24T12:22:00-03:00",
+    "generado": "2026-12-24T16:22:00-03:00",
     "registros": []
   },
   "yang": {
-    "generado": "2026-12-24T12:22:00-03:00",
+    "generado": "2026-12-24T16:22:00-03:00",
     "registros": [
       {
         "nave": "EVER FEAT",
