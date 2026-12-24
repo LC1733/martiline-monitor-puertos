@@ -1,9 +1,9 @@
 {
- "generado": "2026-12-23T16:44:00-03:00",
+ "generado": "2026-12-24T14:42:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Miercoles 23 Diciembre 2026",
- "publicacion_fecha": "2026-12-23T00:00:00-03:00",
- "dolar": 1010.87,
+ "publicacion": "Jueves 24 Diciembre 2026",
+ "publicacion_fecha": "2026-12-24T00:00:00-03:00",
+ "dolar": 1017.05,
  "naves": [
   {
    "puerto": "San Antonio",
@@ -13,7 +13,7 @@
    "eta": "2026-12-22T23:30:00-03:00",
    "atraque": "2026-12-22T23:30:00-03:00",
    "inicio": "2026-12-23T01:00:00-03:00",
-   "termino": "2026-12-24T16:00:00-03:00",
+   "termino": "2026-12-24T16:30:00-03:00",
    "descarga": {
     "total": 1591,
     "reefer": 5,
@@ -35,11 +35,11 @@
    "eta": "2026-12-25T13:00:00-03:00",
    "atraque": "2026-12-25T13:00:00-03:00",
    "inicio": "2026-12-25T15:30:00-03:00",
-   "termino": "2026-12-26T15:00:00-03:00",
+   "termino": "2026-12-26T16:00:00-03:00",
    "descarga": {
-    "total": 0,
-    "reefer": 0,
-    "mty": 0,
+    "total": 454,
+    "reefer": 215,
+    "mty": 140,
     "imo": 0
    },
    "embarque": {
@@ -47,6 +47,50 @@
     "reefer": 11,
     "mty": 150,
     "imo": 13
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "SEASPAN GENOVA",
+   "eta": "2026-12-26T06:00:00-03:00",
+   "atraque": "2026-12-26T06:00:00-03:00",
+   "inicio": "2026-12-26T08:00:00-03:00",
+   "termino": "2026-12-28T05:00:00-03:00",
+   "descarga": {
+    "total": 1386,
+    "reefer": 53,
+    "mty": 0,
+    "imo": 22
+   },
+   "embarque": {
+    "total": 693,
+    "reefer": 103,
+    "mty": 530,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "GSL MELITA",
+   "eta": "2026-12-27T13:00:00-03:00",
+   "atraque": "2026-12-27T13:00:00-03:00",
+   "inicio": "2026-12-27T15:00:00-03:00",
+   "termino": "2026-12-28T22:00:00-03:00",
+   "descarga": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 732,
+    "reefer": 156,
+    "mty": 576,
+    "imo": 0
    }
   }
  ]
