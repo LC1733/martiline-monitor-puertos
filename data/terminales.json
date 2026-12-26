@@ -36,7 +36,7 @@
     ]
   },
   "tps": {
-    "generado": "2026-12-26T12:21:00-03:00",
+    "generado": "2026-12-26T16:21:00-03:00",
     "registros": [
       {
         "tipo": "Seca",
@@ -102,6 +102,13 @@
         "fin": "2026-12-30T08:00:00-03:00"
       },
       {
+        "tipo": "Fruteros",
+        "nave": "JORGEN REEFER",
+        "rotacion": "26-0436",
+        "inicio": "2026-12-28T08:00:00-03:00",
+        "fin": "2026-12-30T08:00:00-03:00"
+      },
+      {
         "tipo": "Seca",
         "nave": "MSC LEILA V.NX653R",
         "rotacion": "27-0019",
@@ -128,11 +135,6 @@
         "rotacion": "26-0380"
       },
       {
-        "nave": "MAERSK BATUR",
-        "viaje": "651N",
-        "rotacion": "26-0417"
-      },
-      {
         "nave": "MAERSK BAYETE",
         "viaje": "652N",
         "rotacion": "26-0418"
@@ -141,11 +143,6 @@
         "nave": "MSC LEILA",
         "viaje": "NX653R",
         "rotacion": "27-0019"
-      },
-      {
-        "nave": "MSC MUGE",
-        "viaje": "NX652R",
-        "rotacion": "26-0431"
       },
       {
         "nave": "ONE SAPPHIRE",
@@ -160,7 +157,7 @@
     ]
   },
   "msc": {
-    "generado": "2026-12-26T12:21:00-03:00",
+    "generado": "2026-12-26T16:21:00-03:00",
     "modificado": "2026-12-24T16:18:51.000Z",
     "registros": [
       {
@@ -169,13 +166,6 @@
         "rotacion": "27-0019",
         "etb": "2027-01-03",
         "etd": "2027-01-04"
-      },
-      {
-        "nave": "MSC MUGE",
-        "viaje": "NX652R",
-        "rotacion": "26-0431",
-        "etb": "2026-12-27",
-        "etd": "2026-12-29"
       },
       {
         "nave": "ONE SAPPHIRE",
@@ -194,7 +184,7 @@
     ]
   },
   "cruceros": {
-    "generado": "2026-12-26T12:21:00-03:00",
+    "generado": "2026-12-26T16:21:00-03:00",
     "registros": [
       {
         "nave": "Oosterdam",
@@ -204,11 +194,11 @@
     ]
   },
   "sitios": {
-    "generado": "2026-12-26T12:22:00-03:00",
+    "generado": "2026-12-26T16:21:00-03:00",
     "registros": []
   },
   "yang": {
-    "generado": "2026-12-26T12:22:00-03:00",
+    "generado": "2026-12-26T16:22:00-03:00",
     "registros": [
       {
         "nave": "EVER LOADING",
