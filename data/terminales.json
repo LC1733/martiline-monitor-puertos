@@ -36,7 +36,7 @@
     ]
   },
   "tps": {
-    "generado": "2026-12-27T12:21:00-03:00",
+    "generado": "2026-12-27T16:21:00-03:00",
     "registros": [
       {
         "tipo": "Cierre",
@@ -143,7 +143,7 @@
     ]
   },
   "msc": {
-    "generado": "2026-12-27T12:21:00-03:00",
+    "generado": "2026-12-27T16:21:00-03:00",
     "modificado": "2026-12-24T16:18:51.000Z",
     "registros": [
       {
@@ -170,7 +170,7 @@
     ]
   },
   "cruceros": {
-    "generado": "2026-12-27T12:21:00-03:00",
+    "generado": "2026-12-27T16:21:00-03:00",
     "registros": [
       {
         "nave": "Oosterdam",
@@ -180,11 +180,11 @@
     ]
   },
   "sitios": {
-    "generado": "2026-12-27T12:22:00-03:00",
+    "generado": "2026-12-27T16:22:00-03:00",
     "registros": []
   },
   "yang": {
-    "generado": "2026-12-27T12:22:00-03:00",
+    "generado": "2026-12-27T16:22:00-03:00",
     "registros": [
       {
         "nave": "EVER LOADING",
