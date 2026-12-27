@@ -36,22 +36,8 @@
     ]
   },
   "tps": {
-    "generado": "2026-12-26T16:21:00-03:00",
+    "generado": "2026-12-27T12:21:00-03:00",
     "registros": [
-      {
-        "tipo": "Seca",
-        "nave": "EVER FEAT V.0807-034W",
-        "rotacion": "26-0379",
-        "inicio": "2026-12-23T08:00:00-03:00",
-        "fin": "2026-12-26T21:00:00-03:00"
-      },
-      {
-        "tipo": "Reefer",
-        "nave": "EVER FEAT V.0807-034W",
-        "rotacion": "26-0379",
-        "inicio": "2026-12-23T08:00:00-03:00",
-        "fin": "2026-12-26T21:00:00-03:00"
-      },
       {
         "tipo": "Cierre",
         "nave": "EVER FEAT",
@@ -157,7 +143,7 @@
     ]
   },
   "msc": {
-    "generado": "2026-12-26T16:21:00-03:00",
+    "generado": "2026-12-27T12:21:00-03:00",
     "modificado": "2026-12-24T16:18:51.000Z",
     "registros": [
       {
@@ -184,7 +170,7 @@
     ]
   },
   "cruceros": {
-    "generado": "2026-12-26T16:21:00-03:00",
+    "generado": "2026-12-27T12:21:00-03:00",
     "registros": [
       {
         "nave": "Oosterdam",
@@ -194,11 +180,11 @@
     ]
   },
   "sitios": {
-    "generado": "2026-12-26T16:21:00-03:00",
+    "generado": "2026-12-27T12:22:00-03:00",
     "registros": []
   },
   "yang": {
-    "generado": "2026-12-26T16:22:00-03:00",
+    "generado": "2026-12-27T12:22:00-03:00",
     "registros": [
       {
         "nave": "EVER LOADING",
