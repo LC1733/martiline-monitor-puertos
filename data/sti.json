@@ -1,76 +1,10 @@
 {
- "generado": "2026-12-27T16:44:00-03:00",
+ "generado": "2026-12-28T14:42:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Sabado 26 Diciembre 2026",
- "publicacion_fecha": "2026-12-26T00:00:00-03:00",
- "dolar": 1017.05,
+ "publicacion": "Lunes 28 Diciembre 2026",
+ "publicacion_fecha": "2026-12-28T00:00:00-03:00",
+ "dolar": 1015.18,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "MAERSK EMDEN",
-   "eta": "2026-12-22T23:30:00-03:00",
-   "atraque": "2026-12-22T23:30:00-03:00",
-   "inicio": "2026-12-23T01:00:00-03:00",
-   "termino": "2026-12-24T16:30:00-03:00",
-   "descarga": {
-    "total": 1591,
-    "reefer": 5,
-    "mty": 0,
-    "imo": 41
-   },
-   "embarque": {
-    "total": 1599,
-    "reefer": 514,
-    "mty": 805,
-    "imo": 0
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "SEASPAN EMISSARY",
-   "eta": "2026-12-25T13:00:00-03:00",
-   "atraque": "2026-12-25T13:00:00-03:00",
-   "inicio": "2026-12-25T15:30:00-03:00",
-   "termino": "2026-12-26T16:00:00-03:00",
-   "descarga": {
-    "total": 454,
-    "reefer": 215,
-    "mty": 140,
-    "imo": 0
-   },
-   "embarque": {
-    "total": 638,
-    "reefer": 11,
-    "mty": 150,
-    "imo": 13
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "1",
-   "nave": "SEASPAN GENOVA",
-   "eta": "2026-12-26T06:00:00-03:00",
-   "atraque": "2026-12-26T06:00:00-03:00",
-   "inicio": "2026-12-26T08:00:00-03:00",
-   "termino": "2026-12-28T05:00:00-03:00",
-   "descarga": {
-    "total": 1386,
-    "reefer": 53,
-    "mty": 0,
-    "imo": 22
-   },
-   "embarque": {
-    "total": 693,
-    "reefer": 103,
-    "mty": 530,
-    "imo": 0
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -79,18 +13,106 @@
    "eta": "2026-12-27T13:00:00-03:00",
    "atraque": "2026-12-27T13:00:00-03:00",
    "inicio": "2026-12-27T15:00:00-03:00",
-   "termino": "2026-12-28T22:00:00-03:00",
+   "termino": "2026-12-28T19:00:00-03:00",
    "descarga": {
-    "total": 0,
-    "reefer": 0,
+    "total": 445,
+    "reefer": 10,
     "mty": 0,
-    "imo": 0
+    "imo": 9
    },
    "embarque": {
     "total": 732,
     "reefer": 156,
     "mty": 576,
     "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "MAERSK EDMONTON",
+   "eta": "2026-12-28T06:00:00-03:00",
+   "atraque": "2026-12-28T06:00:00-03:00",
+   "inicio": "2026-12-28T08:00:00-03:00",
+   "termino": "2026-12-30T18:00:00-03:00",
+   "descarga": {
+    "total": 1521,
+    "reefer": 10,
+    "mty": 16,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 1934,
+    "reefer": 124,
+    "mty": 1531,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "DUSSELDORF EXPRESS",
+   "eta": "2026-12-28T20:00:00-03:00",
+   "atraque": "2026-12-28T20:00:00-03:00",
+   "inicio": "2026-12-28T23:00:00-03:00",
+   "termino": "2026-12-30T14:00:00-03:00",
+   "descarga": {
+    "total": 465,
+    "reefer": 66,
+    "mty": 0,
+    "imo": 59
+   },
+   "embarque": {
+    "total": 384,
+    "reefer": 11,
+    "mty": 0,
+    "imo": 3
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "POLAR CHILE'",
+   "eta": "2026-12-29T14:00:00-03:00",
+   "atraque": "2026-12-29T14:00:00-03:00",
+   "inicio": "2026-12-29T15:30:00-03:00",
+   "termino": "2026-12-30T20:00:00-03:00",
+   "descarga": {
+    "total": 687,
+    "reefer": 59,
+    "mty": 208,
+    "imo": 20
+   },
+   "embarque": {
+    "total": 792,
+    "reefer": 6,
+    "mty": 105,
+    "imo": 14
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "KOTA CAHAYA",
+   "eta": "2026-12-30T21:00:00-03:00",
+   "atraque": "2026-12-30T21:00:00-03:00",
+   "inicio": "2026-12-30T23:00:00-03:00",
+   "termino": "2027-01-02T21:00:00-03:00",
+   "descarga": {
+    "total": 612,
+    "reefer": 13,
+    "mty": 88,
+    "imo": 30
+   },
+   "embarque": {
+    "total": 724,
+    "reefer": 169,
+    "mty": 413,
+    "imo": 3
    }
   }
  ]
