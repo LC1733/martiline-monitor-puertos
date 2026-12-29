@@ -1,32 +1,10 @@
 {
- "generado": "2026-12-28T16:44:00-03:00",
+ "generado": "2026-12-29T14:42:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Lunes 28 Diciembre 2026",
- "publicacion_fecha": "2026-12-28T00:00:00-03:00",
- "dolar": 1015.18,
+ "publicacion": "Martes 29 Diciembre 2026",
+ "publicacion_fecha": "2026-12-29T00:00:00-03:00",
+ "dolar": 1019.27,
  "naves": [
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
-   "nave": "GSL MELITA",
-   "eta": "2026-12-27T13:00:00-03:00",
-   "atraque": "2026-12-27T13:00:00-03:00",
-   "inicio": "2026-12-27T15:00:00-03:00",
-   "termino": "2026-12-28T19:00:00-03:00",
-   "descarga": {
-    "total": 445,
-    "reefer": 10,
-    "mty": 0,
-    "imo": 9
-   },
-   "embarque": {
-    "total": 732,
-    "reefer": 156,
-    "mty": 576,
-    "imo": 0
-   }
-  },
   {
    "puerto": "San Antonio",
    "terminal": "STI",
@@ -57,7 +35,7 @@
    "eta": "2026-12-28T20:00:00-03:00",
    "atraque": "2026-12-28T20:00:00-03:00",
    "inicio": "2026-12-28T23:00:00-03:00",
-   "termino": "2026-12-30T14:00:00-03:00",
+   "termino": "2026-12-29T15:30:00-03:00",
    "descarga": {
     "total": 465,
     "reefer": 66,
