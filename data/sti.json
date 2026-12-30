@@ -1,9 +1,9 @@
 {
- "generado": "2026-12-29T16:44:00-03:00",
+ "generado": "2026-12-30T14:42:00-03:00",
  "fuente": "https://www.stiport.com/sti_en_linea/programacion_naves/index.php",
- "publicacion": "Martes 29 Diciembre 2026",
- "publicacion_fecha": "2026-12-29T00:00:00-03:00",
- "dolar": 1019.27,
+ "publicacion": "Miercoles 30 Diciembre 2026",
+ "publicacion_fecha": "2026-12-30T00:00:00-03:00",
+ "dolar": 1021.95,
  "naves": [
   {
    "puerto": "San Antonio",
@@ -13,7 +13,7 @@
    "eta": "2026-12-28T06:00:00-03:00",
    "atraque": "2026-12-28T06:00:00-03:00",
    "inicio": "2026-12-28T08:00:00-03:00",
-   "termino": "2026-12-30T18:00:00-03:00",
+   "termino": "2026-12-31T04:00:00-03:00",
    "descarga": {
     "total": 1521,
     "reefer": 10,
@@ -31,33 +31,11 @@
    "puerto": "San Antonio",
    "terminal": "STI",
    "sitio": "2",
-   "nave": "DUSSELDORF EXPRESS",
-   "eta": "2026-12-28T20:00:00-03:00",
-   "atraque": "2026-12-28T20:00:00-03:00",
-   "inicio": "2026-12-28T23:00:00-03:00",
-   "termino": "2026-12-29T15:30:00-03:00",
-   "descarga": {
-    "total": 465,
-    "reefer": 66,
-    "mty": 0,
-    "imo": 59
-   },
-   "embarque": {
-    "total": 384,
-    "reefer": 11,
-    "mty": 0,
-    "imo": 3
-   }
-  },
-  {
-   "puerto": "San Antonio",
-   "terminal": "STI",
-   "sitio": "2",
    "nave": "POLAR CHILE'",
    "eta": "2026-12-29T14:00:00-03:00",
    "atraque": "2026-12-29T14:00:00-03:00",
    "inicio": "2026-12-29T15:30:00-03:00",
-   "termino": "2026-12-30T20:00:00-03:00",
+   "termino": "2026-12-31T05:00:00-03:00",
    "descarga": {
     "total": 687,
     "reefer": 59,
@@ -76,10 +54,10 @@
    "terminal": "STI",
    "sitio": "2",
    "nave": "KOTA CAHAYA",
-   "eta": "2026-12-30T21:00:00-03:00",
-   "atraque": "2026-12-30T21:00:00-03:00",
-   "inicio": "2026-12-30T23:00:00-03:00",
-   "termino": "2027-01-02T21:00:00-03:00",
+   "eta": "2026-12-31T06:00:00-03:00",
+   "atraque": "2026-12-31T06:00:00-03:00",
+   "inicio": "2026-12-31T08:00:00-03:00",
+   "termino": "2027-01-02T23:00:00-03:00",
    "descarga": {
     "total": 612,
     "reefer": 13,
@@ -91,6 +69,50 @@
     "reefer": 169,
     "mty": 413,
     "imo": 3
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "1",
+   "nave": "ONE SIMPLICITY",
+   "eta": "2027-01-01T13:00:00-03:00",
+   "atraque": "2027-01-01T13:00:00-03:00",
+   "inicio": "2027-01-01T15:30:00-03:00",
+   "termino": "2027-01-03T15:00:00-03:00",
+   "descarga": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   }
+  },
+  {
+   "puerto": "San Antonio",
+   "terminal": "STI",
+   "sitio": "2",
+   "nave": "MAERSK EVERGLADES",
+   "eta": "2027-01-02T23:59:00-03:00",
+   "atraque": "2027-01-02T23:59:00-03:00",
+   "inicio": "2027-01-03T02:00:00-03:00",
+   "termino": "2027-01-03T22:00:00-03:00",
+   "descarga": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
+   },
+   "embarque": {
+    "total": 0,
+    "reefer": 0,
+    "mty": 0,
+    "imo": 0
    }
   }
  ]
